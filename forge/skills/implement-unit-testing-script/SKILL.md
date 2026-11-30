@@ -97,14 +97,14 @@ Notes:
 ### Bash specifics
 
 - **Shebang:** `#!/bin/bash`.
-- **File naming:** `run_unittests_<lang>.sh`, placed in `assets/`.
+- **File naming:** `run_unittests_<lang>.sh`, placed in the project's `test_scripts/` directory.
 - **Argument:** `$1`.
-- **Make it executable:** `chmod +x assets/run_unittests_<lang>.sh`.
+- **Make it executable:** `chmod +x test_scripts/run_unittests_<lang>.sh`.
 
 ### PowerShell specifics
 
 - **No shebang.** Use a `param([Parameter(Mandatory=$true)][string]$Subfolder)` block at the top instead.
-- **File naming:** `run_unittests_<lang>.ps1`, placed in `assets/`.
+- **File naming:** `run_unittests_<lang>.ps1`, placed in the project's `test_scripts/` directory.
 - **Exit codes:** use `exit 69` etc. (PowerShell honors them just like Bash).
 - **Toolchain check:** prefer `Get-Command <tool> -ErrorAction SilentlyContinue` and, where a specific version is needed, parse the tool's `--version` output.
 - **Filesystem:** use `Test-Path`, `Remove-Item -Recurse -Force`, `New-Item -ItemType Directory`, `Copy-Item -Recurse`, `Set-Location`. Quote paths to handle spaces.
@@ -116,7 +116,7 @@ Notes:
 2. Read [assets/run_unittests_java.sh](assets/run_unittests_java.sh) to refresh the exact structure.
 3. Translate each of the seven steps above into the equivalent commands for the target language **and** shell. The toolchain check, dependency install, and test invocation are the language-specific parts; the rest is mechanical translation between Bash and PowerShell syntax.
 4. Pick the dependency-isolation mechanism from the [Dependency isolation](#dependency-isolation) table and use it consistently in both step 6 and step 7.
-5. Save the new script to `assets/run_unittests_<lang>.sh` or `assets/run_unittests_<lang>.ps1`. For Bash, `chmod +x` it.
+5. Save the new script to `test_scripts/run_unittests_<lang>.sh` or `test_scripts/run_unittests_<lang>.ps1` relative to the directory containing `config.yaml`. For Bash, `chmod +x` it.
 6. **Update `config.yaml` to reference the new script.** Add or update the `unittests-script:` key with the path to the newly created script (e.g., `unittests-script: test_scripts/run_unittests_<lang>.sh`). This is mandatory — the renderer needs this reference to invoke the unit test script during the development workflow.
 7. **Link the script into the base `.plain` files as a linked resource.** Once the script exists on disk, it must be referenced from the project's base `.plain` module(s) into its ***implementation reqs*** section using the `add-resource` skill. After linking, read the spec back to confirm the link path resolves to the script you just wrote.
 
