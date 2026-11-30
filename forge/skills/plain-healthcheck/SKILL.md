@@ -50,7 +50,7 @@ Print a one-line inventory summary so the rest of the run is easy to follow, e.g
 For each `config.yaml` in the inventory, check **all** of the following. Collect every failure — do **not** stop at the first.
 
 1. **File parses.** It is valid YAML.
-2. **At minimum `unittests-script` is present.** Every project gets a unit-test runner.
+2. **Exactly one unit-test runner is configured.** Require `unittests-script` or `unittests-command`. For `unittests-command`, require a nonempty YAML sequence of strings with a nonblank executable name first. Locate the selected Pyro `render-spec` skill and verify that `scripts/run_unit_tests.py` exists next to its `SKILL.md` under the skill directory. If the helper is missing, fail the check and tell the user to upgrade Pyro. If the selected renderer is codeplain, fail the check and point the user to Pyro or `unittests-script`.
 3. **For every script field that is present** (`unittests-script`, `conformance-tests-script`, `prepare-environment-script`):
    - The path is a string ending in `.sh` (macOS/Linux) or `.ps1` (Windows). The extension must match the rest of the project — do not mix `.sh` and `.ps1` in a single config.
    - The referenced file actually exists on disk: absolute / `~` paths as-is, relative paths against the **config file's directory** (typically landing under `test_scripts/`). There is no other fallback, so a path that only "works" from some other directory is a failure here.
@@ -148,7 +148,7 @@ The verdict goes on the first line so callers can pattern-match without parsing 
 
 - [ ] Every `.plain` module was inventoried and every top module was identified
 - [ ] Every top module is governed by exactly one `config.yaml`
-- [ ] Every `config.yaml` parses as YAML and has at least `unittests-script`
+- [ ] Every `config.yaml` parses as YAML and has exactly one valid unit-test runner setting
 - [ ] Every `*-script` field points at a file that exists under `test_scripts/`
 - [ ] No `config.yaml` mixes stacks (e.g. Python + JS scripts in the same file)
 - [ ] No `config.yaml` declares `prepare-environment-script` without also declaring `conformance-tests-script`
