@@ -18,7 +18,7 @@ Two functional specs from a `.plain` file (or across `requires` modules). The us
 ## Workflow
 
 1. **Read both functional specs** and the `***definitions***` section so all referenced `:Concepts:` are understood.
-2. **Determine chronological order** — which spec comes first? The earlier spec was rendered first and the later spec was rendered with the earlier one in context.
+2. **Determine chronological order** — which spec comes first? The earlier spec was regenerated first and the later spec was regenerated with the earlier one in context.
 3. **Run the conflict analysis** using the checklist below.
 4. **Output the verdict and nothing else** — either `COMPATIBLE` or `CONFLICTING`. No reasoning, no category labels, no resolution suggestions.
 
@@ -64,7 +64,7 @@ different approaches. The later spec overrides the earlier one.
 
 ### 4. Scope Ambiguity
 
-Are the two specs ambiguous enough that a renderer could interpret them as conflicting, even if the user intends them to be complementary?
+Are the two specs ambiguous enough that regeneration could interpret them as conflicting, even if the user intends them to be complementary?
 
 ```
 Spec A: All :Resource: items are returned.

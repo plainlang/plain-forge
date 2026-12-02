@@ -26,7 +26,7 @@ The skill also needs the `***definitions***` section (and any imported definitio
 ## Workflow
 
 1. **Read all input specs and the relevant `***definitions***`** so every `:Concept:` is understood.
-2. **Establish chronological order** across the batch. Earlier specs are considered to have been rendered first; later specs are evaluated with the earlier ones in context. If the caller already provided an order, preserve it.
+2. **Establish chronological order** across the batch. Earlier specs are considered to have been regenerated first; later specs are evaluated with the earlier ones in context. If the caller already provided an order, preserve it.
 3. **Generate the pair list.** Enumerate every unordered pair `(Sᵢ, Sⱼ)` with `i < j`. Skip pairs where the two specs share no `:Concept:` and no overlapping subject — they are trivially compatible and listing them adds noise.
 4. **Run the conflict analysis below on each remaining pair.** Use the same checklist that the legacy `analyze-2-func-specs` skill used, but apply it pair by pair across the batch in a single pass — do not require the caller to invoke the analyzer once per pair.
 5. **Record every CONFLICTING pair.** Compatible pairs are not listed individually; only the conflicts are emitted.
@@ -74,7 +74,7 @@ different approaches. The later spec overrides the earlier one.
 
 ### 4. Scope Ambiguity
 
-Are the two specs ambiguous enough that a renderer could interpret them as conflicting, even if the user intends them to be complementary?
+Are the two specs ambiguous enough that regeneration could interpret them as conflicting, even if the user intends them to be complementary?
 
 ```
 Spec A: All :Resource: items are returned.

@@ -53,7 +53,7 @@ Each functional spec must imply a **maximum of 200 changed lines of code**. If a
 
 ### Chronological Ordering
 
-Specs are rendered incrementally, top to bottom. The renderer has **no knowledge of future specs** — only previously rendered specs are in context.
+Specs are regenerated incrementally, top to bottom. Regeneration has **no knowledge of future specs** — only previously regenerated specs are in context.
 - A new spec can reference behavior defined by earlier specs.
 - A new spec **cannot** assume anything about specs that come after it.
 - Order the batch so that each spec only depends on specs that precede it. If two new specs would otherwise reference each other, the dependent one comes second.
@@ -72,7 +72,7 @@ That coverage is achieved by running `analyze-func-specs` **once per spec being 
 
 ### Disambiguation (per spec)
 
-Each functional spec must be unambiguous — the renderer should have only one reasonable interpretation. If the statement line is not enough to fully disambiguate the behavior, add `- ` bullets or sentences under it. The detail clarifies the statement; it does not introduce separate functionality. Even with the detail, the spec must still imply ≤ 200 LOC.
+Each functional spec must be unambiguous — there should be only one reasonable interpretation. If the statement line is not enough to fully disambiguate the behavior, add `- ` bullets or sentences under it. The detail clarifies the statement; it does not introduce separate functionality. Even with the detail, the spec must still imply ≤ 200 LOC.
 
 ```plain
 ***functional specs***
@@ -87,7 +87,7 @@ A :User: can send a :Message: to a :Conversation:.
 
 ### Deterministic Interface
 
-Specs must be detailed enough that a developer can use the built software without reading the generated code. All external interfaces must be explicit — REST endpoint paths and HTTP methods, CLI command names and arguments, file formats, message schemas, etc. Never leave interface details up to the renderer's discretion.
+Specs must be detailed enough that a developer can use the built software without reading the generated code. All external interfaces must be explicit — REST endpoint paths and HTTP methods, CLI command names and arguments, file formats, message schemas, etc. Never leave interface details to be decided during regeneration.
 
 ### Encapsulation
 

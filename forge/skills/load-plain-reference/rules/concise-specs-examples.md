@@ -220,7 +220,7 @@ GOOD:
 - :ConformanceTests: mock every external HTTP call.
 ```
 
-Every hedge hands the renderer a decision the spec was supposed to make. A spec states one
+Every hedge hands regeneration a decision the spec was supposed to make. A spec states one
 behavior.
 
 ## Ornate vocabulary
@@ -312,7 +312,7 @@ The system stores the submitted file in :DocumentStore:.
 The uploaded asset is retrievable by its identifier.
 ```
 
-Three names — `:Document:`, "file", "asset" — read as three things. A reader cannot tell whether "asset" is a fourth concept, and the renderer cannot either.
+Three names — `:Document:`, "file", "asset" — read as three things. A reader cannot tell whether "asset" is a fourth concept, and regeneration cannot either.
 
 GOOD:
 
@@ -389,7 +389,7 @@ A section holds `- ` list items. Matrices, schemas, and payloads are external ar
 
 ## Split one crowded bullet across its owning sections
 
-One bullet that mixes behavior, technology, and test policy is hard to review and partly ignored: the renderer reads each concept only from its owning section, so the unit-test and conformance-test facts below never reach the generators that need them.
+One bullet that mixes behavior, technology, and test policy is hard to review and partly ignored: regeneration reads each concept only from its owning section, so the unit-test and conformance-test facts below never reach the generators that need them.
 
 BAD — everything in one place:
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# Copy pyro's `render-spec` skill from the vendor/pyro submodule into
-# forge/skills/render-spec so it ships in the npm package. Agents only discover
+# Copy pyro's `regenerate-spec` skill from the vendor/pyro submodule into
+# forge/skills/regenerate-spec so it ships in the npm package. Agents only discover
 # skills directly under skills/, and the skill is a subfolder of the pyro repo,
 # so the submodule alone is not enough.
 
 set -euo pipefail
 
-SKILL="render-spec"
+SKILL="regenerate-spec"
 
 die() { printf '\033[0;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 

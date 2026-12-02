@@ -24,7 +24,7 @@ conformance-tests-script: test_scripts/run_conformance_tests_<language>.<sh|ps1>
 prepare-environment-script: test_scripts/prepare_environment_<language>.<sh|ps1>
 ```
 
-Use `.sh` on macOS/Linux and `.ps1` on Windows, matching the generated testing scripts. Preserve any existing fields in a `config.yaml` being updated. Add `tests-folder: tests` next to `conformance-tests-script`, because the parser and the renderer read test plain files only from the folders that key names. Add a `template_dir` field when any import modules or templates have been added, e.g.:
+Use `.sh` on macOS/Linux and `.ps1` on Windows, matching the generated testing scripts. Preserve any existing fields in a `config.yaml` being updated. Add `tests-folder: tests` next to `conformance-tests-script`, because the parser and the regeneration engine read test plain files only from the folders that key names. Add a `template_dir` field when any import modules or templates have been added, e.g.:
 
 ```yaml
 template_dir: template
@@ -53,7 +53,7 @@ When all topics are complete, recap the full testing strategy: which `config.yam
 
 ## Verify the environment
 
-Delegate environment verification to the `check-plain-env` skill — do **not** probe the machine inline. It is the single source of truth for "can this machine render and test this project?" and derives the requirement list at runtime from the project's `.plain` files, `test_scripts/`, `config.yaml`(s), and `resources/`.
+Delegate environment verification to the `check-plain-env` skill — do **not** probe the machine inline. It is the single source of truth for "can this machine regenerate and test this project?" and derives the requirement list at runtime from the project's `.plain` files, `test_scripts/`, `config.yaml`(s), and `resources/`.
 
 `check-plain-env` detects the host OS, builds the requirement list (language toolchains + their package managers, external services, system binaries that language packages wrap, hardware / drivers / accelerators, credentials — the layers a package manager **cannot** install), probes each with a real version / availability command, and emits a `PASS` / `WARN` / `FAIL` report with OS-specific install commands for any gaps. It never probes individual language packages (`torch`, `numpy`, `FastAPI`, `react`, JARs, gems) — those are installed by the project's own `prepare_environment` / unit-test scripts the moment they run. It is read-only and installs nothing itself.
 

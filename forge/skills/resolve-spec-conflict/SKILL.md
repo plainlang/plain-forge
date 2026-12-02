@@ -3,7 +3,7 @@ name: resolve-spec-conflict
 description: >-
   Resolve a conflict between two functional specs in a ***plain spec file. Use
   when conformance tests for a previously passing spec start failing after a new
-  spec is rendered, or when a potential conflict is detected while adding a new
+  spec is regenerated, or when a potential conflict is detected while adding a new
   functional spec (via `add-functional-spec` or `add-functional-specs`).
 ---
 
@@ -14,7 +14,7 @@ description: >-
 ## When This Applies
 
 A conflict exists (or is suspected) when:
-- Conformance tests for a **previously passing** functional spec begin to fail after a new spec is rendered.
+- Conformance tests for a **previously passing** functional spec begin to fail after a new spec is regenerated.
 - A new spec being added (via the `add-functional-spec` or `add-functional-specs` skill) appears to contradict an existing spec.
 - Two specs make incompatible assertions about the same behavior, data, or state.
 
@@ -30,8 +30,8 @@ There are three possible outcomes — determine which one applies **before** mak
 
 | Outcome | Symptom | Fix |
 |---------|---------|-----|
-| **Implementation is incorrect** | Generated code doesn't match the spec's intent. The specs themselves are fine. | Clarify the ambiguous spec so the renderer interprets it correctly. Re-render. |
-| **Conformance tests are incorrect** | The tests don't accurately verify the spec. The implementation is actually correct. | Adjust `***test reqs***`, or the scenarios in the test plain file via `add-test-scenarios`, to guide better test generation. Re-render. |
+| **Implementation is incorrect** | Generated code doesn't match the spec's intent. The specs themselves are fine. | Clarify the ambiguous spec so regeneration interprets it correctly. Regenerate. |
+| **Conformance tests are incorrect** | The tests don't accurately verify the spec. The implementation is actually correct. | Adjust `***test reqs***`, or the scenarios in the test plain file via `add-test-scenarios`, to guide better test generation. Regenerate. |
 | **Requirements truly conflict** | The two specs are inherently contradictory — no implementation can satisfy both. | One or both specs must be revised. See Step 3. |
 
 **How to diagnose:**
@@ -43,7 +43,7 @@ There are three possible outcomes — determine which one applies **before** mak
 
 When the requirements truly conflict, choose a resolution strategy:
 
-**Strategy A: Add detail to disambiguate.** Often the specs aren't contradictory — they're just ambiguous enough that the renderer picks a conflicting interpretation. Adding explicit context to one or both specs eliminates the ambiguity.
+**Strategy A: Add detail to disambiguate.** Often the specs aren't contradictory — they're just ambiguous enough that regeneration picks a conflicting interpretation. Adding explicit context to one or both specs eliminates the ambiguity.
 
 Before (ambiguous):
 ```plain
@@ -69,7 +69,7 @@ When the "active" filter is specified, only active :Resource: items are returned
 
 **Strategy B: Revise the newer spec.** If the new spec introduced the conflict, rewrite it to be compatible with the established behavior from earlier specs.
 
-**Strategy C: Revise the older spec.** If the older spec was under-specified and the new requirement reveals a better design, update the older spec. This is more disruptive — all conformance tests for that spec and everything after it may need re-rendering.
+**Strategy C: Revise the older spec.** If the older spec was under-specified and the new requirement reveals a better design, update the older spec. This is more disruptive — all conformance tests for that spec and everything after it may need regenerating.
 
 **Strategy D: Merge into one spec.** If the two specs describe overlapping behavior, combine them into a single, clear spec. Remove the redundant one and its test plain file, moving any still valid scenario into the kept functionality's file. Be mindful of the 200 LOC limit.
 

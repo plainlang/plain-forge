@@ -37,7 +37,7 @@ When writing or editing an `***implementation reqs***` section in a `.plain` fil
 ## Unit tests vs conformance tests (common mistake)
 - Unit-test guidance (`:UnitTests:` framework, structure, mocking) goes **here**, not in `***test reqs***`
 - `***test reqs***` is exclusively for `:ConformanceTests:` — framework, execution command, mocking policy, environment setup
-- Putting unit-test guidance in `***test reqs***` is one of the most common authoring mistakes; the rendered code will silently miss those requirements because the unit-test generator only reads `***implementation reqs***`
+- Putting unit-test guidance in `***test reqs***` is one of the most common authoring mistakes; the regenerated code will silently miss those requirements because the unit-test generator only reads `***implementation reqs***`
 - Unit testing run scripts should be linked here as a linked resource
 
 ## Encapsulation warning
