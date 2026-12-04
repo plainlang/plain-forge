@@ -2,13 +2,13 @@
 
 ## Incremental regeneration
 
-Functional specs are regenerated from top to bottom. When regenerating one functional spec, the regeneration engine knows
+Code is regenerated from the functional specs from top to bottom. When regenerating the code for one functional spec, the regeneration engine knows
 the previous specs but not future specs. A required module's functional specs also count as previous
 specs according to the module rules.
 
 The regeneration engine reads the test plain files and generates exactly the scenarios they hold,
 one labelled test per scenario-id; it never adds a test of its own. Each functionality receives its own
-conformance-test folder, named by its func-id. After a new spec is regenerated, the regeneration engine runs conformance
+conformance-test folder, named by its func-id. After the code for a new spec is regenerated, the regeneration engine runs conformance
 tests for previous specs to detect regressions. A new failure can mean:
 
 1. The generated implementation does not satisfy the specification.

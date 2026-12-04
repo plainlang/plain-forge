@@ -1,7 +1,7 @@
 ---
 name: regenerate
 description: >-
-  Trigger when asked to regenerate, regen or render a spec, module, or ***plain module.
+  Trigger when asked to regenerate or regen code from a spec, module, or ***plain module, or to render one.
   Do not call `regenerate-spec` directly, always go through `regenerate` skill.
 ---
 

@@ -33,7 +33,7 @@ Pick whichever entry point matches how much upfront design you want:
 ### 4. Debug and test
 
 - **`debug-specs`** — when the regenerated app misbehaves, this traces the generated code back to the spec that caused it and fixes the spec (never the generated code).
-- **`regenerate`**: the entry point for regenerating code from specs. Detects the installed regeneration tools, asks which one to use when there is more than one, and runs it. See [Regenerating specs](#regenerating-specs).
+- **`regenerate`**: the entry point for regenerating code from specs. Detects the installed regeneration tools, asks which one to use when there is more than one, and runs it. See [Regenerating code from specs](#regenerating-code-from-specs).
 - **`regenerate-spec`** — [pyro](https://github.com/plainlang/pyro), the open-source agent skill, bundled with plain-forge. Regenerates working, tested code from a `.plain` module (and the modules it requires or imports) directly inside your agent. See [Regenerate with pyro](#regenerate-with-pyro).
 - **`implement-unit-testing-script`** / **`implement-conformance-testing-script`** / **`implement-prepare-environment-script`** — generate the per-language testing scripts that the regeneration engine and you both invoke. New languages can be added by these skills without touching any other part of the project.
 
@@ -159,7 +159,7 @@ If an install has **no manifest** (e.g. one that predates manifests), `uninstall
 
 1. Invoke `forge-plain` to launch the structured QA workflow.
 2. Answer the questions. plain-forge writes the `.plain` files for you as you go through the four phases.
-3. Regenerate the code from the specs (see [Regenerating specs](#regenerating-specs) below).
+3. Regenerate the code from the specs (see [Regenerating code from specs](#regenerating-code-from-specs) below).
 
 ### Starting a new project — incremental workflow
 
@@ -170,15 +170,15 @@ If you'd rather skip the full upfront interview and build the specs feature-by-f
    - **Converse with the agent.** Just describe the next feature in plain English; the agent will invoke `add-feature` for you and run its one-question-at-a-time loop until the feature is on disk.
    - **Invoke `add-feature` manually** whenever you want to drive the loop yourself.
 3. Repeat step 2 for each feature you want to add. The specs grow incrementally and `plain-healthcheck` is run as the final automated step of every `add-feature` pass.
-4. Regenerate the code from the specs (see [Regenerating specs](#regenerating-specs) below).
+4. Regenerate the code from the specs (see [Regenerating code from specs](#regenerating-code-from-specs) below).
 
 ### Adding a feature to an existing project
 
 1. Invoke `add-feature`.
 2. Describe the feature in plain English. plain-forge runs the same **ask → author → review** loop scoped to that feature and updates the relevant `.plain` file(s).
-3. Regenerate the code (see [Regenerating specs](#regenerating-specs)).
+3. Regenerate the code (see [Regenerating code from specs](#regenerating-code-from-specs)).
 
-### Regenerating specs
+### Regenerating code from specs
 
 Once your `.plain` files are ready (and `plain-healthcheck` is green), regenerate the code from the specs with the `regenerate` skill, passing it the final module in the dependency chain. plain-forge names that module at the end of Phase 4.
 
@@ -205,7 +205,7 @@ Hit a bug in the regenerated app, a failing test, or behavior that doesn't match
 
 1. Invoke `debug-specs`. plain-forge reads the generated code in `plain_modules/` (and the failing tests, if any), traces the issue back to the responsible `.plain` spec, and diagnoses the root cause — **ambiguous spec**, **missing spec**, **conflicting specs**, **incorrect spec**, or a **missing implementation req**.
 2. plain-forge applies the fix in the `.plain` file(s) only and summarizes what changed.
-3. Regenerate the code (see [Regenerating specs](#regenerating-specs)).
+3. Regenerate the code (see [Regenerating code from specs](#regenerating-code-from-specs)).
 
 > **Important:** Never edit generated output under `plain_modules/` directly — neither the code in `plain_modules/<module>/code/` nor the conformance tests in `plain_modules/<module>/tests/`. Your changes will be overwritten by the next regeneration. Always fix the spec and regenerate.
 
@@ -269,7 +269,7 @@ On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them int
 | `forge-plain` | End-to-end QA interview that produces complete `.plain` spec files for a new project |
 | `init-plain-project` | Lightweight project initializer — scaffolds `template/base.plain` (base impl + test reqs), a stub top-level module, the testing scripts, and `config.yaml`. No functional specs, no concepts, no validation. Pair with `add-feature` to grow the project feature-by-feature. |
 | `add-feature` | Interview the user about a single feature, then write all the specs for it |
-| `regenerate` | Entry point for regeneration: detects the installed regeneration tools, asks which one to use when there is more than one, and regenerates the code of a `.plain` module. See [Regenerating specs](#regenerating-specs). |
+| `regenerate` | Entry point for regeneration: detects the installed regeneration tools, asks which one to use when there is more than one, and regenerates the code of a `.plain` module. See [Regenerating code from specs](#regenerating-code-from-specs). |
 | `regenerate-spec` | [pyro](https://github.com/plainlang/pyro), the open-source agent skill: regenerates working, tested code from a `.plain` module and the modules it requires or imports, from inside your agent. See [Regenerate with pyro](#regenerate-with-pyro). |
 
 ### Spec Authoring

@@ -72,7 +72,7 @@ A `.plain` file is a module: YAML frontmatter (`description`, `import:`, `requir
 |---|---|
 | `***definitions***` | concepts as `:CamelCaseToken:`, define-before-use, globally unique, no cycles |
 | `***implementation reqs***` | HOW it's built (tech/architecture) **and everything about `:UnitTests:`** |
-| `***functional specs***` | WHAT it does — observable, language-agnostic; one `# func-id` heading per functionality; each spec ≤200 changed LOC; regenerated incrementally top-to-bottom |
+| `***functional specs***` | WHAT it does — observable, language-agnostic; one `# func-id` heading per functionality; each spec ≤200 changed LOC; code is regenerated from them incrementally top-to-bottom |
 | `***test reqs***` | **everything about `:ConformanceTests:`** (framework, run command, mocking/network policy) |
 | test plain file (`***conformance tests***`, `***acceptance tests***`) | the scenarios of one functionality; conformance scenarios describe the expected use, acceptance scenarios the use that is not expected (invalid parameters, wrong or missing authentication, missing data); when conformance tests are enabled every functionality has one, and it should hold at least one conformance scenario |
 

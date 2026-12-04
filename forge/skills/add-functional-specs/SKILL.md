@@ -53,7 +53,7 @@ Each functional spec must imply a **maximum of 200 changed lines of code**. If a
 
 ### Chronological Ordering
 
-Specs are regenerated incrementally, top to bottom. Regeneration has **no knowledge of future specs** — only previously regenerated specs are in context.
+Code is regenerated from the specs incrementally, top to bottom. Regeneration has **no knowledge of future specs** — only the specs before the current one are in context.
 - A new spec can reference behavior defined by earlier specs.
 - A new spec **cannot** assume anything about specs that come after it.
 - Order the batch so that each spec only depends on specs that precede it. If two new specs would otherwise reference each other, the dependent one comes second.

@@ -73,8 +73,8 @@ A :User: can add a :Task:. Only valid :Task: items are added.
 - This extra bootstrap cost applies when no previous implementation baseline exists; a module that continues from a `requires` module may already inherit the necessary scaffold
 
 ## Chronological ordering
-- Specs are regenerated incrementally, top to bottom
-- Regeneration has **no knowledge of future specs** — only previously regenerated specs are in context
+- Code is regenerated from the specs incrementally, top to bottom
+- Regeneration has **no knowledge of future specs** — only the specs before the current one are in context
 - A new spec can reference behavior from earlier specs but cannot assume anything about specs that come after it
 - Functional specs from `requires` modules are treated as previous requirements — transitively, across the whole ancestor chain
 

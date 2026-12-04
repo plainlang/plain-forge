@@ -39,8 +39,8 @@ The skill runs the full detect → fix → re-run loop itself (syntax errors, un
 
 Only after `plain-healthcheck` passes, tell the user their specs are ready and that `<module>` is the module to regenerate:
 
-- Chain `base.plain → features.plain → integrations.plain` → regenerate `integrations.plain`.
-- Single module `my_app.plain` → regenerate `my_app.plain`.
+- Chain `base.plain → features.plain → integrations.plain` → regenerate from `integrations.plain`.
+- Single module `my_app.plain` → regenerate from `my_app.plain`.
 
 Ask the user whether to regenerate `<module>` now; if they agree, invoke `regenerate` with `<module>.plain`.
 

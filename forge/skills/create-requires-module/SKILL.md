@@ -81,8 +81,8 @@ Only `:StorageClient:` and `:BackupResult:` would be available to modules that `
 ## Chronological Ordering with Requires
 
 Functional specs from the whole `requires` ancestor chain are considered **previous functional specs**. This means:
-- They are already regenerated and their code exists.
-- Your new specs are regenerated after them, with full awareness of what they defined.
+- Their code is already regenerated.
+- The code for your new specs is regenerated after theirs, with full awareness of what they defined.
 - Your new specs must not conflict with any spec in the ancestor chain.
 - The chain's functional specs are context when yours are regenerated.
 
