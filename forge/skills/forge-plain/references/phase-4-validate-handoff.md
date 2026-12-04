@@ -42,6 +42,6 @@ Only after `plain-healthcheck` passes, tell the user their specs are ready and t
 - Chain `base.plain → features.plain → integrations.plain` → render `integrations.plain`.
 - Single module `my_app.plain` → render `my_app.plain`.
 
-Ask the user whether to render `<module>` now; if they agree, invoke `render` with `<module>.plain`.
+Ask the user whether to regenerate `<module>` now; if they agree, invoke `regenerate` with `<module>.plain`.
 
 Also remind the user of any **side-channel commands** they may want to run themselves per the Phase 3 testing strategy — for example `./test_scripts/run_unittests.sh <module>`, `./test_scripts/prepare_environment.sh <module>`, or `./test_scripts/run_conformance_tests.sh <module> <conformance_tests_folder>`. Mention only the scripts that were actually generated in Phase 3.
