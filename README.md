@@ -4,7 +4,7 @@
 
 # plain-forge
 
-A toolkit for working with [∗∗∗plain](https://plainlang.org) projects from inside your AI coding agent of choice — Claude Code, Codex, ForgeCode, OpenCode, and any other agent that reads from a standard skills directory. plain-forge ships skills, rules, and docs that turn a conversation into complete `.plain` spec files, then keeps maintaining them across the lifetime of the project. The specs are then rendered into production-ready code by a ***plain renderer.
+A toolkit for working with [∗∗∗plain](https://plainlang.org) projects from inside your AI coding agent of choice — Claude Code, Codex, ForgeCode, OpenCode, and any other agent that reads from a standard skills directory. plain-forge ships skills, rules, and docs that turn a conversation into complete `.plain` spec files, then keeps maintaining them across the lifetime of the project. The specs are then rendered into production-ready code by a ***plain regeneration engine.
 
 ## What plain-forge does
 
@@ -20,7 +20,7 @@ Pick whichever entry point matches how much upfront design you want:
 ### 2. Grow an existing project
 
 - **`add-feature`** — takes a feature request in plain English and runs the same one-question-at-a-time loop that `forge-plain` uses, scoped to a single feature against an existing `.plain` file.
-- **Per-section authoring skills** — `add-functional-spec`, `add-functional-specs`, `add-implementation-requirement`, `add-test-requirement`, `add-concept`, `add-test-scenarios`, `add-resource`, `add-template`. Each enforces the relevant ***plain syntax rules (concept uniqueness, complexity limits, bullet syntax, linked-resource constraints, …) so hand-authoring doesn't drift from the language. `add-test-scenarios` writes the test plain file of a functionality — by convention `tests/<module>/<func-id>.plain` — with the conformance and acceptance scenarios the renderer implements, and nothing else.
+- **Per-section authoring skills** — `add-functional-spec`, `add-functional-specs`, `add-implementation-requirement`, `add-test-requirement`, `add-concept`, `add-test-scenarios`, `add-resource`, `add-template`. Each enforces the relevant ***plain syntax rules (concept uniqueness, complexity limits, bullet syntax, linked-resource constraints, …) so hand-authoring doesn't drift from the language. `add-test-scenarios` writes the test plain file of a functionality — by convention `tests/<module>/<func-id>.plain` — with the conformance and acceptance scenarios the regeneration engine implements, and nothing else.
 - **Module-management skills** — `create-import-module`, `create-requires-module`, `refactor-module`, `consolidate-concepts` for restructuring as the project grows.
 
 ### 3. Validate and maintain
@@ -33,9 +33,9 @@ Pick whichever entry point matches how much upfront design you want:
 ### 4. Debug and test
 
 - **`debug-specs`** — when the rendered app misbehaves, this traces the generated code back to the spec that caused it and fixes the spec (never the generated code).
-- **`render`**: the entry point for rendering specs into code. Detects the installed ***plain renderers, asks which one to use when there is more than one, and runs it. See [Rendering specs](#rendering-specs).
-- **`render-spec`** — [pyro](https://github.com/plainlang/pyro), the open-source ***plain renderer, bundled with plain-forge. Renders a `.plain` module (and the modules it requires or imports) into working, tested code directly inside your agent. See [Render with pyro](#render-with-pyro).
-- **`implement-unit-testing-script`** / **`implement-conformance-testing-script`** / **`implement-prepare-environment-script`** — generate the per-language testing scripts that the renderer and you both invoke. New languages can be added by these skills without touching any other part of the project.
+- **`regenerate`**: the entry point for regenerating code from specs. Detects the installed ***plain regeneration engines, asks which one to use when there is more than one, and runs it. See [Regenerating code](#regenerating-code).
+- **`render-spec`** — [pyro](https://github.com/plainlang/pyro), the open-source ***plain regeneration engine, bundled with plain-forge. Renders a `.plain` module (and the modules it requires or imports) into working, tested code directly inside your agent. See [Render with pyro](#render-with-pyro).
+- **`implement-unit-testing-script`** / **`implement-conformance-testing-script`** / **`implement-prepare-environment-script`** — generate the per-language testing scripts that the regeneration engine and you both invoke. New languages can be added by these skills without touching any other part of the project.
 
 Each skill operates on the same one-question-at-a-time, write-immediately, refine-through-follow-ups loop. Specs land on disk after every answer; later answers fix earlier writes in place. There is no batched interview, no "I'll gather context first," and no hand-authored functional specs — every new spec goes through the authoring skills so the complexity and conflict checks actually run.
 
@@ -159,7 +159,7 @@ If an install has **no manifest** (e.g. one that predates manifests), `uninstall
 
 1. Invoke `forge-plain` to launch the structured QA workflow.
 2. Answer the questions. plain-forge writes the `.plain` files for you as you go through the four phases.
-3. Render the specs into code (see [Rendering specs](#rendering-specs) below).
+3. Render the specs into code (see [Rendering specs](#regenerating-code) below).
 
 ### Starting a new project — incremental workflow
 
@@ -170,27 +170,27 @@ If you'd rather skip the full upfront interview and build the specs feature-by-f
    - **Converse with the agent.** Just describe the next feature in plain English; the agent will invoke `add-feature` for you and run its one-question-at-a-time loop until the feature is on disk.
    - **Invoke `add-feature` manually** whenever you want to drive the loop yourself.
 3. Repeat step 2 for each feature you want to add. The specs grow incrementally and `plain-healthcheck` is run as the final automated step of every `add-feature` pass.
-4. Render the specs into code (see [Rendering specs](#rendering-specs) below).
+4. Render the specs into code (see [Rendering specs](#regenerating-code) below).
 
 ### Adding a feature to an existing project
 
 1. Invoke `add-feature`.
 2. Describe the feature in plain English. plain-forge runs the same **ask → author → review** loop scoped to that feature and updates the relevant `.plain` file(s).
-3. Re-render to regenerate the code (see [Rendering specs](#rendering-specs)).
+3. Regenerate the code (see [Regenerating code](#regenerating-code)).
 
-### Rendering specs
+### Regenerating code
 
-Once your `.plain` files are ready (and `plain-healthcheck` is green), render the specs into code with the `render` skill, passing it the final module in the dependency chain. plain-forge names that module at the end of Phase 4.
+Once your `.plain` files are ready (and `plain-healthcheck` is green), regenerate the code with the `regenerate` skill, passing it the final module in the dependency chain. plain-forge names that module at the end of Phase 4.
 
 ```
-/render <module>.plain
+/regenerate <module>.plain
 ```
 
-`render` picks the renderer: the only one installed, or the one you choose when several are. It knows two renderers: [pyro](https://github.com/plainlang/pyro) and [codeplain](https://codeplain.ai).
+`regenerate` picks the regeneration engine: the only one installed, or the one you choose when several are. It knows two regeneration engines: [pyro](https://github.com/plainlang/pyro) and [codeplain](https://codeplain.ai).
 
 #### Render with pyro
 
-plain-forge ships [pyro](https://github.com/plainlang/pyro), an open-source renderer packaged as the `render-spec` skill that renders inside your AI coding agent. `render` invokes it for you. It resolves the modules the target requires or imports, renders them in dependency order, and writes:
+plain-forge ships [pyro](https://github.com/plainlang/pyro), an open-source regeneration engine packaged as the `render-spec` skill that renders inside your AI coding agent. `regenerate` invokes it for you. It resolves the modules the target requires or imports, renders them in dependency order, and writes:
 
 - implementation code and unit tests to `plain_module/code/`
 - conformance tests to `plain_module/tests/`
@@ -205,7 +205,7 @@ Hit a bug in the rendered app, a failing test, or behavior that doesn't match wh
 
 1. Invoke `debug-specs`. plain-forge reads the generated code in `plain_modules/` (and the failing tests, if any), traces the issue back to the responsible `.plain` spec, and diagnoses the root cause — **ambiguous spec**, **missing spec**, **conflicting specs**, **incorrect spec**, or a **missing implementation req**.
 2. plain-forge applies the fix in the `.plain` file(s) only and summarizes what changed.
-3. Re-render to regenerate the code (see [Rendering specs](#rendering-specs)).
+3. Regenerate the code (see [Regenerating code](#regenerating-code)).
 
 > **Important:** Never edit generated output under `plain_modules/` directly — neither the code in `plain_modules/<module>/code/` nor the conformance tests in `plain_modules/<module>/tests/`. Your changes will be overwritten on the next render. Always fix the spec and re-render.
 
@@ -269,8 +269,8 @@ On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them int
 | `forge-plain` | End-to-end QA interview that produces complete `.plain` spec files for a new project |
 | `init-plain-project` | Lightweight project initializer — scaffolds `template/base.plain` (base impl + test reqs), a stub top-level module, the testing scripts, and `config.yaml`. No functional specs, no concepts, no validation. Pair with `add-feature` to grow the project feature-by-feature. |
 | `add-feature` | Interview the user about a single feature, then write all the specs for it |
-| `render` | Entry point for rendering: detects the installed ***plain renderers, asks which one to use when there is more than one, and renders a `.plain` module. See [Rendering specs](#rendering-specs). |
-| `render-spec` | [pyro](https://github.com/plainlang/pyro), the open-source renderer: renders a `.plain` module and the modules it requires or imports into working, tested code, from inside your agent. See [Render with pyro](#render-with-pyro). |
+| `regenerate` | Entry point for regeneration: detects the installed ***plain regeneration engines, asks which one to use when there is more than one, and regenerates the code from a `.plain` module. See [Regenerating code](#regenerating-code). |
+| `render-spec` | [pyro](https://github.com/plainlang/pyro), the open-source regeneration engine: renders a `.plain` module and the modules it requires or imports into working, tested code, from inside your agent. See [Render with pyro](#render-with-pyro). |
 
 ### Spec Authoring
 
@@ -306,7 +306,7 @@ On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them int
 | `analyze-func-specs` | Check a batch of specs (2+) against each other in one call and return every conflicting pair |
 | `analyze-2-func-specs` | Legacy: check exactly two specs for conflicts (prefer `analyze-func-specs`) |
 | `break-down-func-spec` | Split an overly complex spec into smaller specs (each ≤ 200 LOC) |
-| `resolve-section-ownership` | Move each fact to the section that owns it — splits a bullet carrying several kinds of fact, and relocates a misplaced one the renderer is silently ignoring |
+| `resolve-section-ownership` | Move each fact to the section that owns it — splits a bullet carrying several kinds of fact, and relocates a misplaced one the regeneration engine is silently ignoring |
 | `resolve-spec-conflict` | Resolve a conflict between two functional specs |
 
 ### Debugging and Testing
