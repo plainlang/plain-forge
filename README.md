@@ -207,7 +207,7 @@ Hit a bug in the regenerated app, a failing test, or behavior that doesn't match
 2. plain-forge applies the fix in the `.plain` file(s) only and summarizes what changed.
 3. Regenerate the code (see [Regenerating specs](#regenerating-specs)).
 
-> **Important:** Never edit generated output under `plain_modules/` directly — neither the code in `plain_modules/<module>/code/` nor the conformance tests in `plain_modules/<module>/tests/`. Your changes will be overwritten on the next regenerate. Always fix the spec and regenerate.
+> **Important:** Never edit generated output under `plain_modules/` directly — neither the code in `plain_modules/<module>/code/` nor the conformance tests in `plain_modules/<module>/tests/`. Your changes will be overwritten by the next regeneration. Always fix the spec and regenerate.
 
 
 ## Repository Structure
