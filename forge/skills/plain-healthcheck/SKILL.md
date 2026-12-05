@@ -8,7 +8,7 @@ description: >-
   including (but not limited to) the end of `forge-plain`, the end of
   `add-feature`, after `debug-specs`, after any single-skill edit that
   finalizes a concept, functional spec, requirement, template, or config —
-  and any time the user asks "is the project ready to render?".
+  and any time the user asks "is the project ready to regenerate?".
 ---
 
 # Plain Healthcheck
@@ -17,18 +17,18 @@ description: >-
 
 ## When to run
 
-Run this skill **whenever anything in the ***plain project is finalized** and the project is about to be left in a state the user (or another skill) might render from. That includes, but is not limited to:
+Run this skill **whenever anything in the ***plain project is finalized** and the project is about to be left in a state the user (or another skill) might regenerate from. That includes, but is not limited to:
 
-- **End of `forge-plain`** (Phase 4) — before handing off the render target.
+- **End of `forge-plain`** (Phase 4) — before handing off the regeneration target.
 - **End of `add-feature`** (Phase 3 final review) — before declaring the feature done.
-- **End of `debug-specs`** — after applying a fix, before telling the user to re-render.
-- **After finalizing any single edit** that changes the renderable surface — e.g. after `add-concept`, `add-functional-spec`, `add-functional-specs`, `add-implementation-requirement`, `add-test-requirement`, `add-test-scenarios`, `add-template`, `add-resource`, `resolve-spec-conflict`, `break-down-func-spec`, `consolidate-concepts`, `refactor-module`, `create-import-module`, `create-requires-module`, or any of the `implement-*-testing-script` skills.
+- **End of `debug-specs`** — after applying a fix, before telling the user to regenerate.
+- **After finalizing any single edit** that changes the regenerable surface — e.g. after `add-concept`, `add-functional-spec`, `add-functional-specs`, `add-implementation-requirement`, `add-test-requirement`, `add-test-scenarios`, `add-template`, `add-resource`, `resolve-spec-conflict`, `break-down-func-spec`, `consolidate-concepts`, `refactor-module`, `create-import-module`, `create-requires-module`, or any of the `implement-*-testing-script` skills.
 - **After hand-editing** a `.plain` file, a `config.yaml`, or anything under `test_scripts/`.
-- **On demand** — whenever the user asks whether the project is in a renderable state.
+- **On demand** — whenever the user asks whether the project is in a regenerable state.
 
 The healthcheck is **not** a forge-plain-only step. Treat it as the default closing move for any workflow that finalizes something in the project.
 
-Do **not** skip this skill because "the healthcheck passed earlier" — `config.yaml`s, scripts, and specs can all drift between runs. The healthcheck is cheap; rendering against stale specs is expensive.
+Do **not** skip this skill because "the healthcheck passed earlier" — `config.yaml`s, scripts, and specs can all drift between runs. The healthcheck is cheap; regenerating against stale specs is expensive.
 
 ## Workflow
 
@@ -40,7 +40,7 @@ The skill is a **detect → fix → re-run** loop. It does not stop at the first
 2. Identify **top modules** — every module that is not `requires`-ed by any other module. A single-stack project has one top module; a multi-part project (e.g. backend + frontend) has one top module per part.
 3. List every `config.yaml` in the repo (root and per-part directories such as `backend/`, `frontend/`).
 4. List every script under `test_scripts/`.
-5. List every test plain file: each `.plain` file under the folders that `tests-folder` names in the governing `config.yaml` (by convention `tests/`) whose frontmatter has `module:` and `func_id:`. Record the pair it binds to. Note a file with that frontmatter that lies outside those folders: the parser and the renderer never read it.
+5. List every test plain file: each `.plain` file under the folders that `tests-folder` names in the governing `config.yaml` (by convention `tests/`) whose frontmatter has `module:` and `func_id:`. Record the pair it binds to. Note a file with that frontmatter that lies outside those folders: the parser and regeneration never read it.
 6. Pair each top module with the `config.yaml` that governs it. The pairing rule is: the config file in the same directory as the top module wins; failing that, the repo-root `config.yaml`. A multi-part project must have one config per part — record any top module that has no governing config as a failure.
 
 Print a one-line inventory summary so the rest of the run is easy to follow, e.g. `Top modules: backend/api.plain (config: backend/config.yaml), frontend/web.plain (config: frontend/config.yaml). Scripts in test_scripts/: 4. Test plain files: 12.`
@@ -58,7 +58,7 @@ For each `config.yaml` in the inventory, check **all** of the following. Collect
 4. **No mixed stacks per config.** Every script referenced from a single `config.yaml` must target the same language/stack. For example, `backend/config.yaml` should not reference `run_unittests_js.sh`. If a config crosses stacks, that is a failure — the project should have been split into multiple configs per the applicable module rules loaded by `load-plain-reference`.
 5. **No dangling fields.** Any `*-script` field whose target file does not exist is a failure.
 6. **`prepare-environment-script` implies `conformance-tests-script`.** A `prepare-environment-script` only makes sense in service of conformance tests — the environment is what those tests run against. If a `config.yaml` declares `prepare-environment-script` but does **not** declare `conformance-tests-script`, that is a failure. Surface it to the user and offer to either (a) invoke `implement-conformance-testing-script` to add the missing script, or (b) remove the `prepare-environment-script` field if it was added in error. Do not auto-pick.
-7. **`conformance-tests-script` implies `tests-folder`.** `plain-parser` and the renderer read test plain files only from the folders that `tests-folder` names (a string or a list; a relative path resolves against the config file's directory). There is no default. A `config.yaml` that declares `conformance-tests-script` without `tests-folder` is a failure: `plain-parser check` refuses to run on it. Offer to add `tests-folder: tests`. A folder named in `tests-folder` that does not exist is a failure as well, and so is a test plain file that lies outside every folder named there.
+7. **`conformance-tests-script` implies `tests-folder`.** `plain-parser` and regeneration read test plain files only from the folders that `tests-folder` names (a string or a list; a relative path resolves against the config file's directory). There is no default. A `config.yaml` that declares `conformance-tests-script` without `tests-folder` is a failure: `plain-parser check` refuses to run on it. Offer to add `tests-folder: tests`. A folder named in `tests-folder` that does not exist is a failure as well, and so is a test plain file that lies outside every folder named there.
 8. **No orphan scripts.** Every script under `test_scripts/` should be referenced by *some* `config.yaml`. If a script is never referenced, surface it as a **warning** (not a hard failure — the user may be in the middle of authoring).
 
 For each failure, record the offending config path, the offending field, and the concrete problem (`file missing`, `not executable`, `mixed stack`, etc.).
@@ -140,7 +140,7 @@ The verdict goes on the first line so callers can pattern-match without parsing 
 ## What this skill does NOT do
 
 - It does **not** author new specs from scratch — use `forge-plain` / `add-feature` for that.
-- It does **not** render anything.
+- It does **not** regenerate anything.
 - It does **not** execute the testing scripts (`run_unittests`, `run_conformance_tests`, `prepare_environment`). It only verifies that the scripts are wired up correctly via `config.yaml`. The user runs the scripts themselves.
 - It does **not** silently regenerate config files or scripts. The most it does is `chmod +x` and (with user approval) re-invoke the relevant `implement-*-testing-script` skill.
 

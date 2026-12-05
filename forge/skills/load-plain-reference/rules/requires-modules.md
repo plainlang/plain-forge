@@ -25,7 +25,7 @@ When creating or editing a `.plain` file that uses `requires`, or one that is re
 
 ## Tech stack must match (hard rule)
 
-- Because the required module's generated code is copied as the starting point and the renderer continues building on top of it with a single toolchain, two modules can only be linked with `requires` when they target the **same language, framework, and runtime**
+- Because the required module's generated code is copied as the starting point and regeneration continues building on top of it with a single toolchain, two modules can only be linked with `requires` when they target the **same language, framework, and runtime**
 - A runtime / network dependency between systems is **not** a reason to use `requires`
 - Example of the mistake: a React frontend that talks to a Python/FastAPI backend over HTTP must **not** `requires: [backend]` — the stacks differ
 - Model that pair as two independent root modules (each with its own `config.yaml` and test scripts) and express the contract through a shared API schema in `resources/` or shared concepts in an `import`ed module — never through `requires`
@@ -39,7 +39,7 @@ When creating or editing a `.plain` file that uses `requires`, or one that is re
 ## Conflict prevention
 
 - The current module's functional specs must not conflict with the specs of **any module in its ancestor chain** — all of them are previous functional specs
-- The renderer sees the whole chain's specs as prior requirements/context when rendering the current module
+- Regeneration of the current module sees the whole chain's specs as prior requirements/context
 - Review the ancestor chain's functional specs before adding new ones
 
 ## Exports are the only visible definitions

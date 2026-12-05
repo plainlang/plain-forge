@@ -15,7 +15,7 @@ description: >-
 
 `requires` attaches the current module to the project's build chain. The required module is built **before** the current one, and its generated code — the accumulated output of that module and all its ancestors — is copied as the starting point. The current module does not need to functionally extend the required module, but their outputs are never independent: the current module's code physically contains the required module's.
 
-When this module is rendered:
+When this module is regenerated:
 - The required module's generated code (`plain_modules/<required_module>/code`) is copied as the starting point.
 - The `***functional specs***` of the required module **and all its ancestors** become visible as **previous functional specs**.
 - Of the required module's definitions, only the concepts in its `exported_concepts` are visible, each with its full definition text. Export visibility is **not** transitive — to see an ancestor's exports, list that ancestor in `requires` too.
@@ -31,7 +31,7 @@ If you only need shared definitions and reqs (no functional specs, no generated 
 
 ## Workflow
 
-1. **Identify the attachment point.** Determine which existing module this new module attaches after in the build chain. That module must already exist and be renderable. If listing additional modules, verify each is an ancestor of the attachment point — no diamond joins.
+1. **Identify the attachment point.** Determine which existing module this new module attaches after in the build chain. That module must already exist and be regenerable. If listing additional modules, verify each is an ancestor of the attachment point — no diamond joins.
 2. **Create the `.plain` file at the repository root** with YAML frontmatter containing the `requires` field. Modules with functional specs live at the root, not in `template/`.
 3. **Review the functional specs of the whole ancestor chain** — they will be treated as previous requirements. Your new functional specs must not conflict with any of them.
 4. **Review each listed module's `exported_concepts`** — only those concepts are available to reference; an ancestor's exports require listing that ancestor.
@@ -81,10 +81,10 @@ Only `:StorageClient:` and `:BackupResult:` would be available to modules that `
 ## Chronological Ordering with Requires
 
 Functional specs from the whole `requires` ancestor chain are considered **previous functional specs**. This means:
-- They are already rendered and their code exists.
-- Your new specs are rendered after them, with full awareness of what they defined.
+- Their code is already regenerated.
+- The code for your new specs is regenerated after theirs, with full awareness of what they defined.
 - Your new specs must not conflict with any spec in the ancestor chain.
-- The renderer sees the chain's functional specs as context when rendering yours.
+- The chain's functional specs are context when yours are regenerated.
 
 The current module may or may not be functionally related to the required module — `requires` places it at the right point in the accumulating build chain either way.
 
@@ -102,7 +102,7 @@ The current module may or may not be functionally related to the required module
 ## Validation Checklist
 
 - [ ] Module file is at the repository root (not in `template/`)
-- [ ] Required module exists and is renderable
+- [ ] Required module exists and is regenerable
 - [ ] All `requires` entries lie on one ancestor path — no diamond joins
 - [ ] The deepest `requires` entry is the intended attachment point
 - [ ] Every listed module's `exported_concepts` provide the concepts you need

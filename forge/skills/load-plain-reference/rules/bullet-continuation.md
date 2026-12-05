@@ -15,7 +15,7 @@ These rules apply to `***definitions***`, `***implementation reqs***`, and `***t
 
 ## One statement per line
 
-This is the preferred `.plain` authoring convention, not something the renderer enforces. A line
+This is the preferred `.plain` authoring convention, not something regeneration enforces. A line
 break in a section means one of exactly two things: a new `- ` statement, or a nested `- `
 clarification of the statement above it. There is no third, typographic reason to break a line.
 
@@ -25,7 +25,7 @@ clarification of the statement above it. There is no third, typographic reason t
   indistinguishable from a deliberate sub-point
 - The test: if content deserves its own line, it deserves its own `- ` bullet; if it doesn't,
   keep it on the parent's line
-- What the renderer does enforce is the top level of `***definitions***`, `***implementation reqs***`,
+- What regeneration does enforce is the top level of `***definitions***`, `***implementation reqs***`,
   and `***test reqs***`: every statement there must be a `- ` list item — a flush-left prose line is
   a syntax error. A bare continuation, by contrast, is accepted and folded into its parent item verbatim
 

@@ -4,7 +4,7 @@ description: Syntax and authoring rules for test plain files, which hold the con
 
 # Rules for test plain files
 
-A test plain file holds the test scenarios of one functionality. Conformance scenarios test the core functionality, its expected use; acceptance scenarios catch the edge cases, the use that is not expected. The renderer generates conformance and acceptance tests from these scenarios and from nothing else: it never invents a scenario. Scenarios are written at authoring time and are reviewed like any other spec line. Always follow these rules when creating or editing one.
+A test plain file holds the test scenarios of one functionality. Conformance scenarios test the core functionality, its expected use; acceptance scenarios catch the edge cases, the use that is not expected. Regeneration produces conformance and acceptance tests from these scenarios and from nothing else: it never invents a scenario. Scenarios are written at authoring time and are reviewed like any other spec line. Always follow these rules when creating or editing one.
 
 ## File skeleton
 - A test plain file is a `.plain` file with YAML frontmatter and two sections, in this order: `***conformance tests***`, then `***acceptance tests***`
@@ -31,7 +31,7 @@ func_id: display-hello-world
 
 ## Location
 - A test plain file lives under a folder that `tests-folder` in `config.yaml` names, by convention `tests` next to the `config.yaml`, at `<tests-folder>/<module>/<func_id>.plain`
-- The location and the file name are convention only: the parser and the renderer read every `.plain` file under the folders that `tests-folder` in `config.yaml` names and bind each one by its frontmatter. There is no default folder; when conformance tests are enabled, `config.yaml` names `tests`
+- The location and the file name are convention only: the parser and regeneration read every `.plain` file under the folders that `tests-folder` in `config.yaml` names and bind each one by its frontmatter. There is no default folder; when conformance tests are enabled, `config.yaml` names `tests`
 - plain-forge writes one file per functionality at `<tests-folder>/<module>/<func_id>.plain`, under the first folder `tests-folder` names. When `tests-folder` is not set, plain-forge sets it before writing: if test plain files already exist in the project, it asks the user which folder to put in `tests-folder`; otherwise it sets `tests-folder: tests`
 - More than one test plain file may bind to the same functionality; their scenarios are merged, and scenario-ids must be unique across the merged set. Hand-written files may use this; plain-forge keeps one file per functionality
 
@@ -59,12 +59,12 @@ func_id: display-hello-world
 ## Acceptance scenarios
 - `***acceptance tests***` holds the scenarios of use that is not expected
 - Acceptance scenarios are written only on the developer's explicit instruction, through a coding agent or by hand; the section may be empty
-- An acceptance scenario is rendered after the conformance tests of its functionality pass
+- An acceptance scenario is regenerated after the conformance tests of its functionality pass
 - A scenario that needs a dependency to fail (a backend that does not respond, a database that is unavailable) is written only when `***test reqs***` let the test cause that failure, for example with a local mock of that dependency; otherwise ask the user before writing it
 - The kind of use decides the section, not the number of functionalities the scenario touches (see *Scenarios across functionalities*)
 
 ## Scenarios across functionalities
-- A scenario may use functionalities rendered before the one it is bound to, for its setup or as steps of a longer path
+- A scenario may use functionalities regenerated before the one it is bound to, for its setup or as steps of a longer path
 - Such a scenario is bound to the last functionality it exercises, because the earlier ones must exist when it runs
 - It goes under `***conformance tests***` when every step is expected use, and under `***acceptance tests***` when any step is not; plain-forge writes one only when the user asks for it
 

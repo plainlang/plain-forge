@@ -23,7 +23,7 @@ Standalone integrations may freely import any third-party library that isn't con
 
 ## The contract schema is the public artifact
 
-In an embedded integration, the schema feeds the renderer's code generation; the host codebase consumes the *generated class*. In a standalone integration, the schema is **shipped** to external consumers and the generated implementation is internal to `plain_modules/`.
+In an embedded integration, the schema feeds code generation; the host codebase consumes the *generated class*. In a standalone integration, the schema is **shipped** to external consumers and the generated implementation is internal to `plain_modules/`.
 
 - **Pick the publication surface and write it into the spec.** Examples (one functional spec per surface):
   - HTTP service: "served at `/openapi.json` (and a Swagger UI at `/docs`)"
@@ -33,7 +33,7 @@ In an embedded integration, the schema feeds the renderer's code generation; the
   - Queue worker: "published as a JSON Schema in the team's schema registry under `<topic>.v<version>.json`"
   - Scheduled job: "published as JSON Schema in `resources/contract/job-config.schema.json` and linked from the runbook"
 - **Schema versioning is part of the contract.** Pin the version in the schema's `$id` / OpenAPI `info.version` and follow semver. Backwards-incompatible changes ship under a new file path, never as mutations to the published version
-- **The renderer ships the schema verbatim** — the spec must not restate fields from the schema, and the generated implementation must consume the same file as the published artifact (so the two cannot drift)
+- **Regeneration ships the schema verbatim** — the spec must not restate fields from the schema, and the generated implementation must consume the same file as the published artifact (so the two cannot drift)
 
 ## All lifecycle stages must be explicit
 

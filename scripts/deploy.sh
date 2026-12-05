@@ -218,7 +218,7 @@ npm ci --silent
 log "running tests"
 npm test
 
-log "bundling pyro's render-spec skill"
+log "bundling pyro's regenerate-spec skill"
 ./scripts/bundle-pyro.sh
 
 log "setting package version to $VERSION"

@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 So a change here is almost always one of: (a) editing the installer CLI, or (b) editing the instructional content under `forge/skills/` (the authoring rules live in `forge/skills/load-plain-reference/rules/`). These need different mindsets — see "Editing `forge/` content" below.
 
-`plain-forge` only *authors* `.plain` specs. Rendering specs into code is done by a **separate** renderer, which this repo does not contain.
+`plain-forge` only *authors* `.plain` specs. Code is regenerated from the specs by a **separate** tool (the pyro agent or the codeplain regeneration engine), which this repo does not contain.
 
 ## Commands
 
@@ -52,7 +52,7 @@ This is the heart of the product. Everything under `forge/` is **instructional t
   creates contradictory instructions.
 - **`load-plain-reference` is a router, not a language guide.** Its `SKILL.md` stays concise and maps
   the current task to only the applicable files under its `rules/` directory. It may route to focused
-  operational references for project layout or rendering/testing, but those references must not
+  operational references for project layout or regeneration/testing, but those references must not
   restate `.plain` authoring rules. Integration rules load only for integration work. Agents read only
   rules not already in context. Every file in its `rules/` needs a row in the routing table — a test
   enforces this, because an unrouted rule is never loaded.
@@ -66,22 +66,22 @@ This is the heart of the product. Everything under `forge/` is **instructional t
 
 ### The `.plain` model the content describes
 
-A `.plain` file is a module: YAML frontmatter (`description`, `import:`, `requires:`, `exported_concepts:`, `required_concepts:`) plus up to four triple-asterisk sections. Each functional spec is a `# <func-id>` heading followed by its body (`forge/skills/load-plain-reference/rules/semantic-ids.md`). The test scenarios of a functionality live in a second file kind, the **test plain file**, by convention at `tests/<module>/<func-id>.plain` — frontmatter `module:` + `func_id:`, sections `***conformance tests***` and `***acceptance tests***` (`forge/skills/load-plain-reference/rules/test-plain-files.md`); the renderer generates exactly those scenarios and never invents a test. **Where a fact lives is strict and enforced** — the renderer reads each concept only from its owning section, so a misplaced fact is silently ignored:
+A `.plain` file is a module: YAML frontmatter (`description`, `import:`, `requires:`, `exported_concepts:`, `required_concepts:`) plus up to four triple-asterisk sections. Each functional spec is a `# <func-id>` heading followed by its body (`forge/skills/load-plain-reference/rules/semantic-ids.md`). The test scenarios of a functionality live in a second file kind, the **test plain file**, by convention at `tests/<module>/<func-id>.plain` — frontmatter `module:` + `func_id:`, sections `***conformance tests***` and `***acceptance tests***` (`forge/skills/load-plain-reference/rules/test-plain-files.md`); regeneration produces exactly those scenarios and never invents a test. **Where a fact lives is strict and enforced** — regeneration reads each concept only from its owning section, so a misplaced fact is silently ignored:
 
 | Section | Owns |
 |---|---|
 | `***definitions***` | concepts as `:CamelCaseToken:`, define-before-use, globally unique, no cycles |
 | `***implementation reqs***` | HOW it's built (tech/architecture) **and everything about `:UnitTests:`** |
-| `***functional specs***` | WHAT it does — observable, language-agnostic; one `# func-id` heading per functionality; each spec ≤200 changed LOC; rendered incrementally top-to-bottom |
+| `***functional specs***` | WHAT it does — observable, language-agnostic; one `# func-id` heading per functionality; each spec ≤200 changed LOC; regenerated incrementally top-to-bottom |
 | `***test reqs***` | **everything about `:ConformanceTests:`** (framework, run command, mocking/network policy) |
 | test plain file (`***conformance tests***`, `***acceptance tests***`) | the scenarios of one functionality; conformance scenarios describe the expected use, acceptance scenarios the use that is not expected (invalid parameters, wrong or missing authentication, missing data); when conformance tests are enabled every functionality has one, and it should hold at least one conformance scenario |
 
-Other constraints the rules enforce (see `forge/skills/load-plain-reference/rules/`): functional specs are mandatorily routed through `add-functional-spec(s)` (never hand-authored), checked for the 200-LOC limit (`analyze-if-func-spec-too-complex` → `break-down-func-spec`) and for conflicts (`analyze-func-specs` → `resolve-spec-conflict`); external artifacts (JSON Schema, OpenAPI, payloads) are **linked** as single local text files under `resources/`, never transcribed and never folders/URLs/binaries; generated output under `plain_modules/<module>/code/` (implementation + unit tests) and `plain_modules/<module>/tests/` (conformance tests) is read-only — fixes go back into the spec and re-render.
+Other constraints the rules enforce (see `forge/skills/load-plain-reference/rules/`): functional specs are mandatorily routed through `add-functional-spec(s)` (never hand-authored), checked for the 200-LOC limit (`analyze-if-func-spec-too-complex` → `break-down-func-spec`) and for conflicts (`analyze-func-specs` → `resolve-spec-conflict`); external artifacts (JSON Schema, OpenAPI, payloads) are **linked** as single local text files under `resources/`, never transcribed and never folders/URLs/binaries; generated output under `plain_modules/<module>/code/` (implementation + unit tests) and `plain_modules/<module>/tests/` (conformance tests) is read-only — fixes go back into the spec and regenerate.
 
 ### The skill lifecycle (orchestration)
 
-`forge-plain` is the top-level orchestrator: a short Phase 0 intent interview followed by four gated phases — (1) definitions + functional specs, (2) implementation reqs / tech stack, (3) testing (unit→impl reqs, conformance→test reqs, a test plain file with conformance scenarios per functionality via `add-test-scenarios`, generate `test_scripts/`, build `config.yaml`, probe host via `check-plain-env`), (4) validate via `plain-healthcheck` (config and script checks, `plain-parser check` on every top module, plus rule checks the parser can't do) then hand off the render target. Phases 1–3 are **one-question-at-a-time, write-to-disk-immediately**. `add-feature` is the same authoring loop scoped to one feature on an existing project; `init-plain-project` is a no-interview scaffold. Every agent reaches the authoring rules through `load-plain-reference`; the installed `rules/` dir carries only the pointer to it.
+`forge-plain` is the top-level orchestrator: a short Phase 0 intent interview followed by four gated phases — (1) definitions + functional specs, (2) implementation reqs / tech stack, (3) testing (unit→impl reqs, conformance→test reqs, a test plain file with conformance scenarios per functionality via `add-test-scenarios`, generate `test_scripts/`, build `config.yaml`, probe host via `check-plain-env`), (4) validate via `plain-healthcheck` (config and script checks, `plain-parser check` on every top module, plus rule checks the parser can't do) then hand off the regeneration target. Phases 1–3 are **one-question-at-a-time, write-to-disk-immediately**. `add-feature` is the same authoring loop scoped to one feature on an existing project; `init-plain-project` is a no-interview scaffold. Every agent reaches the authoring rules through `load-plain-reference`; the installed `rules/` dir carries only the pointer to it.
 
 ## Memory / persistent context
 
-- Generated artifacts and project scratch (`plain_modules/`, `test_scripts/`, `*.yaml`, env files) are gitignored. The renderer writes everything it generates under `plain_modules/<module>/`: `code/` for implementation and unit tests, `tests/` for conformance tests (one folder per functional spec).
+- Generated artifacts and project scratch (`plain_modules/`, `test_scripts/`, `*.yaml`, env files) are gitignored. The regeneration engine writes everything it generates under `plain_modules/<module>/`: `code/` for implementation and unit tests, `tests/` for conformance tests (one folder per functional spec).

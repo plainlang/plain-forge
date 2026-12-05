@@ -57,14 +57,14 @@ A :User: can add a :Task:. Only valid :Task: items are added.
 ## Complexity limit
 - The complexity limit is about breaking software into small, independently understandable behavior slices that people and AI can reason about, implement, and test reliably
 - The current mechanism for enforcing the complexity limit is that each functional spec must imply a **maximum of 200 changed lines of code**.
-- Smaller slices produce focused test failures, reduce hidden coupling and regression surface, and make review and incremental rendering more predictable
+- Smaller slices produce focused test failures, reduce hidden coupling and regression surface, and make review and incremental regeneration more predictable
 - If a spec is too large, use `break-down-func-spec` to split it into multiple smaller, independent specs
 - Use `analyze-if-func-spec-too-complex` to verify before inserting
 - Use `analyze-func-specs` to check a spec (or a batch of specs) against all relevant existing specs in a single batched call; use `resolve-spec-conflict` for each conflicting pair it reports
 
 ## First-spec bootstrap cost
 - The first functional spec in a new root module carries implicit implementation cost even when its text describes little behavior
-- The renderer may need to create the project structure, package metadata, framework configuration, entry point, initial source files, and unit-test infrastructure before implementing the behavior
+- Regeneration may need to create the project structure, package metadata, framework configuration, entry point, initial source files, and unit-test infrastructure before implementing the behavior
 - Count that bootstrap work toward the 200-changed-line limit; it is not free setup outside the spec
 - Make the first spec the module's simplest useful, independently observable capability
 - The first spec must still imply a testable outcome; setup alone is not a functional spec
@@ -73,8 +73,8 @@ A :User: can add a :Task:. Only valid :Task: items are added.
 - This extra bootstrap cost applies when no previous implementation baseline exists; a module that continues from a `requires` module may already inherit the necessary scaffold
 
 ## Chronological ordering
-- Specs are rendered incrementally, top to bottom
-- The renderer has **no knowledge of future specs** — only previously rendered specs are in context
+- Code is regenerated from the specs incrementally, top to bottom
+- Regeneration has **no knowledge of future specs** — only the specs before the current one are in context
 - A new spec can reference behavior from earlier specs but cannot assume anything about specs that come after it
 - Functional specs from `requires` modules are treated as previous requirements — transitively, across the whole ancestor chain
 
@@ -91,7 +91,7 @@ A :User: can add a :Task:. Only valid :Task: items are added.
 - **Litmus test:** if the project switched from Python to Java (or vice versa), would the functional spec read correctly with only `***implementation reqs***` updated? If yes, the spec is language-agnostic. If the spec itself would need rewording, the construct belongs in implementation reqs.
 
 ## Disambiguation
-- Each functional spec must be unambiguous — the renderer should have only one reasonable interpretation
+- Each functional spec must be unambiguous — there should be only one reasonable interpretation
 - If the statement line is not enough to fully disambiguate the behavior, add `- ` bullets or sentences under it to add detail
 - The detail clarifies the statement — it does not introduce separate functionality
 - Even with the detail, the spec must still imply ≤ 200 lines of code
@@ -107,7 +107,7 @@ A :User: can add a :Task:. Only valid :Task: items are added.
 ## Deterministic interface
 - Specs must be detailed enough that a developer can use the built software without reading the generated code
 - All external interfaces must be explicit: REST endpoint paths and HTTP methods, CLI command names and arguments, file formats, message schemas, etc.
-- Never leave interface details up to the renderer's discretion
+- Never leave interface details to be decided during regeneration
 
 ## Encapsulation
 - Functionality must be self-contained in the spec text
