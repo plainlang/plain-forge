@@ -34,7 +34,7 @@ Pick whichever entry point matches how much upfront design you want:
 
 - **`debug-specs`** — when the regenerated app misbehaves, this traces the generated code back to the spec that caused it and fixes the spec (never the generated code).
 - **`regenerate`**: the entry point for regenerating code from specs. Detects the installed regeneration tools, asks which one to use when there is more than one, and runs it. See [Regenerating code from specs](#regenerating-code-from-specs).
-- **`regenerate-spec`** — [pyro](https://github.com/plainlang/pyro), the open-source agent skill, bundled with plain-forge. Regenerates working, tested code from a `.plain` module (and the modules it requires or imports) directly inside your agent. See [Regenerate with pyro](#regenerate-with-pyro).
+- **`regenerate-module`** — [pyro](https://github.com/plainlang/pyro), the open-source agent skill, bundled with plain-forge. Regenerates working, tested code from a `.plain` module (and the modules it requires or imports) directly inside your agent. See [Regenerate with pyro](#regenerate-with-pyro).
 - **`implement-unit-testing-script`** / **`implement-conformance-testing-script`** / **`implement-prepare-environment-script`** — generate the per-language testing scripts that the regeneration engine and you both invoke. New languages can be added by these skills without touching any other part of the project.
 
 Each skill operates on the same one-question-at-a-time, write-immediately, refine-through-follow-ups loop. Specs land on disk after every answer; later answers fix earlier writes in place. There is no batched interview, no "I'll gather context first," and no hand-authored functional specs — every new spec goes through the authoring skills so the complexity and conflict checks actually run.
@@ -190,7 +190,7 @@ Once your `.plain` files are ready (and `plain-healthcheck` is green), regenerat
 
 #### Regenerate with pyro
 
-plain-forge ships [pyro](https://github.com/plainlang/pyro), an open-source agent skill, packaged as `regenerate-spec`, that regenerates code inside your AI coding agent. `regenerate` invokes it for you. It resolves the modules the target requires or imports, regenerates them in dependency order, and writes:
+plain-forge ships [pyro](https://github.com/plainlang/pyro), an open-source agent skill, packaged as `regenerate-module`, that regenerates code inside your AI coding agent. `regenerate` invokes it for you. It resolves the modules the target requires or imports, regenerates them in dependency order, and writes:
 
 - implementation code and unit tests to `plain_module/code/`
 - conformance tests to `plain_module/tests/`
@@ -228,7 +228,7 @@ vendor/
   pyro/                      # git submodule: plainlang/pyro, pinned to the release plain-forge ships
 
 scripts/
-  bundle-pyro.sh             # copies vendor/pyro's `regenerate-spec` skill into forge/skills/ at publish time
+  bundle-pyro.sh             # copies vendor/pyro's `regenerate-module` skill into forge/skills/ at publish time
   deploy.sh                  # publishes a release to npm from a workstation
 
 test/
@@ -240,7 +240,7 @@ package.json                 # ships only `bin/cli.mjs`, `bin/python-tools.mjs`,
 
 ### Bundled pyro skill
 
-The `regenerate-spec` skill comes from [pyro](https://github.com/plainlang/pyro), which has its own release cycle. It is included as a **git submodule** at [`vendor/pyro`](vendor/pyro), so the exact pyro commit plain-forge ships is visible in the repository. Clone with submodules:
+The `regenerate-module` skill comes from [pyro](https://github.com/plainlang/pyro), which has its own release cycle. It is included as a **git submodule** at [`vendor/pyro`](vendor/pyro), so the exact pyro commit plain-forge ships is visible in the repository. Clone with submodules:
 
 ```bash
 git clone --recurse-submodules https://github.com/plainlang/plain-forge.git
@@ -248,7 +248,7 @@ git clone --recurse-submodules https://github.com/plainlang/plain-forge.git
 git submodule update --init
 ```
 
-Agents only discover skills that sit directly under `skills/`, so the npm publish CI job copies `vendor/pyro/skills/regenerate-spec` into `forge/skills/regenerate-spec` (gitignored) with `scripts/bundle-pyro.sh` just before `npm publish`. Run the script yourself to try the skill locally.
+Agents only discover skills that sit directly under `skills/`, so the npm publish CI job copies `vendor/pyro/skills/regenerate-module` into `forge/skills/regenerate-module` (gitignored) with `scripts/bundle-pyro.sh` just before `npm publish`. Run the script yourself to try the skill locally.
 
 To ship a newer pyro, bump the submodule to pyro's `main` (it only ever points at pyro's latest stable release) and commit the new pointer:
 
@@ -270,7 +270,7 @@ On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them int
 | `init-plain-project` | Lightweight project initializer — scaffolds `template/base.plain` (base impl + test reqs), a stub top-level module, the testing scripts, and `config.yaml`. No functional specs, no concepts, no validation. Pair with `add-feature` to grow the project feature-by-feature. |
 | `add-feature` | Interview the user about a single feature, then write all the specs for it |
 | `regenerate` | Entry point for regeneration: detects the installed regeneration tools, asks which one to use when there is more than one, and regenerates the code of a `.plain` module. See [Regenerating code from specs](#regenerating-code-from-specs). |
-| `regenerate-spec` | [pyro](https://github.com/plainlang/pyro), the open-source agent skill: regenerates working, tested code from a `.plain` module and the modules it requires or imports, from inside your agent. See [Regenerate with pyro](#regenerate-with-pyro). |
+| `regenerate-module` | [pyro](https://github.com/plainlang/pyro), the open-source agent skill: regenerates working, tested code from a `.plain` module and the modules it requires or imports, from inside your agent. See [Regenerate with pyro](#regenerate-with-pyro). |
 
 ### Spec Authoring
 

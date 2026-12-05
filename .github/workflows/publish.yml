@@ -84,17 +84,17 @@ jobs:
 
       - run: npm ci
 
-      - name: Bundle pyro's regenerate-spec skill
+      - name: Bundle pyro's regenerate-module skill
         id: pyro
         run: ./scripts/bundle-pyro.sh
 
-      # forge/skills/regenerate-spec is gitignored, so prove npm still packs it
+      # forge/skills/regenerate-module is gitignored, so prove npm still packs it
       # rather than shipping a package without the pyro skill.
       - name: Check the bundled skill is in the package
         run: |
           npm pack --dry-run --json \
-            | jq -e '[.[]][0].files[] | select(.path == "forge/skills/regenerate-spec/SKILL.md")' >/dev/null \
-            || { echo "::error::forge/skills/regenerate-spec is missing from the npm package"; exit 1; }
+            | jq -e '[.[]][0].files[] | select(.path == "forge/skills/regenerate-module/SKILL.md")' >/dev/null \
+            || { echo "::error::forge/skills/regenerate-module is missing from the npm package"; exit 1; }
 
       - name: Read the version from the release tag
         id: pkg
@@ -189,15 +189,15 @@ jobs:
 
       - run: npm ci
 
-      - name: Bundle pyro's regenerate-spec skill
+      - name: Bundle pyro's regenerate-module skill
         id: pyro
         run: ./scripts/bundle-pyro.sh
 
       - name: Check the bundled skill is in the package
         run: |
           npm pack --dry-run --json \
-            | jq -e '[.[]][0].files[] | select(.path == "forge/skills/regenerate-spec/SKILL.md")' >/dev/null \
-            || { echo "::error::forge/skills/regenerate-spec is missing from the npm package"; exit 1; }
+            | jq -e '[.[]][0].files[] | select(.path == "forge/skills/regenerate-module/SKILL.md")' >/dev/null \
+            || { echo "::error::forge/skills/regenerate-module is missing from the npm package"; exit 1; }
 
       # package.json on main is stale by design, so the published `latest` is
       # the only reliable base. Bump its patch and append the commit sha: the

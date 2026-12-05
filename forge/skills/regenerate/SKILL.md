@@ -2,7 +2,7 @@
 name: regenerate
 description: >-
   Trigger when asked to regenerate or regen code from a spec, module, or ***plain module, or to render one.
-  Do not call `regenerate-spec` directly, always go through `regenerate` skill.
+  Do not call `regenerate-module` directly, always go through `regenerate` skill.
 ---
 
 # Regenerate
@@ -16,8 +16,8 @@ Never save the tool preference in memory - unless the user explicitly asks you t
 ## Known regeneration tools
 
 ### pyro (agent skill)
-- **Detect:** a `regenerate-spec` or `pyro:regenerate-spec` skill is available in this session.
-- **Invoke:** `/regenerate-spec <module>.plain` or `/pyro:regenerate-spec <module>.plain`.
+- **Detect:** a `regenerate-module` or `pyro:regenerate-module` skill is available in this session.
+- **Invoke:** `/regenerate-module <module>.plain` or `/pyro:regenerate-module <module>.plain`.
 - **Output:** code in `plain_module/code/`, tests in `plain_module/tests/`, final copy in `dist/`,
   working files in `.pyro/`.
 

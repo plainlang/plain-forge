@@ -19,4 +19,4 @@ conformance_tests
 .env.release
 
 # copied from vendor/pyro at publish time by scripts/bundle-pyro.sh
-forge/skills/regenerate-spec/
+forge/skills/regenerate-module/
