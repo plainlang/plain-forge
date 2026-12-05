@@ -129,7 +129,7 @@ describe("load-plain-reference content", () => {
   test("ships the operational references named by the skill", () => {
     assert.ok(fs.existsSync(path.join(skillDir, "references", "project-model.md")));
     assert.ok(
-      fs.existsSync(path.join(skillDir, "references", "rendering-and-testing.md")),
+      fs.existsSync(path.join(skillDir, "references", "regeneration-and-testing.md")),
     );
   });
 

@@ -14,7 +14,7 @@ description: >-
 
 ## What this skill writes
 
-One test plain file per functionality at `<tests-folder>/<module>/<func-id>.plain`, where `tests-folder` is the folder the governing `config.yaml` names (by convention `tests`), with the frontmatter keys `module:` and `func_id:` and the two sections `***conformance tests***` and `***acceptance tests***`. Every scenario is a `# <scenario-id>` heading, one plain-English statement line, and `- ` bullets when the line is not enough. Conformance scenarios are written with the spec; acceptance scenarios only when the user asks for them. The renderer generates one test per scenario and nothing else, so the scenarios in this file are the only tests the functionality gets.
+One test plain file per functionality at `<tests-folder>/<module>/<func-id>.plain`, where `tests-folder` is the folder the governing `config.yaml` names (by convention `tests`), with the frontmatter keys `module:` and `func_id:` and the two sections `***conformance tests***` and `***acceptance tests***`. Every scenario is a `# <scenario-id>` heading, one plain-English statement line, and `- ` bullets when the line is not enough. Conformance scenarios are written with the spec; acceptance scenarios only when the user asks for them. Regeneration produces one test per scenario and nothing else, so the scenarios in this file are the only tests the functionality gets.
 
 ## When to Use
 

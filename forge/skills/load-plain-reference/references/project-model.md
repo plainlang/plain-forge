@@ -6,7 +6,7 @@ authoring rule.
 ## Source-of-truth model
 
 `.plain` files are the source of truth. They describe observable behavior, implementation choices,
-and testing requirements. The renderer produces generated implementation and test artifacts from
+and testing requirements. The regeneration engine produces generated implementation and test artifacts from
 those specifications.
 
 ## Typical repository structure
@@ -20,7 +20,7 @@ plain_modules/           # Generated output, one directory per module
   <module>/code/         #   implementation and unit tests
   <module>/tests/        #   conformance tests, one folder per functionality, one test per scenario
 test_scripts/            # Unit, environment-preparation, and conformance runners
-config.yaml              # renderer configuration
+config.yaml              # regeneration engine configuration
 ```
 
 The exact template directory can be configured. Follow the module and linked-resource rules for

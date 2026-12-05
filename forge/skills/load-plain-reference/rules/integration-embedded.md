@@ -37,7 +37,7 @@ The embedded integration's `.plain` specs (and the rest of the ***plain project 
 └── src/            # host source tree (Java, Python, etc.)
 ```
 
-This keeps the integration self-contained in one directory the user can `cd` into to render, while leaving the host's own source layout untouched.
+This keeps the integration self-contained in one directory the user can `cd` into to regenerate, while leaving the host's own source layout untouched.
 
 - If the host **already** has a `plain/` directory, adopt it verbatim — see step 1 of *Discover before you ask* below
 - If the host does **not** yet have one, create `plain/` at the repo root; do not invent a different name (`specs/`, `plain_specs/`, …)
@@ -62,18 +62,18 @@ Run host discovery **before** the first Phase 1 question. Treat the results as g
 ## Reference host symbols by fully qualified import path
 
 - Every host class, interface, struct, exception, or type alias that appears in a spec must be written with its full dotted / slashed import path (e.g. `host_project.integrations.base.IntegrationContract`, `@host/integrations#Contract`) and tagged in the spec text as **"imported from the host codebase; do not redefine"**
-- The renderer is allowed to redefine **only** symbols the host does not provide and the contract schema does not capture
-- Naming the symbol by FQN is not optional decoration — it tells the renderer where the type comes from, which prevents a duplicate definition under `plain_modules/`
+- Regeneration is allowed to redefine **only** symbols the host does not provide and the contract schema does not capture
+- Naming the symbol by FQN is not optional decoration — it tells regeneration where the type comes from, which prevents a duplicate definition under `plain_modules/`
 
 ## Link host files at their original path — never copy them into `resources/`
 
 The integration's `.plain` module lives **inside the host codebase** (per the "adopt the host's `.plain` setup verbatim" step). That means host source files are already reachable as linked resources via their host-relative paths. The integration spec references them **in place**; it never duplicates them under `resources/host/`.
 
 - Every host file the integration touches (base classes, configuration modules, registries, exception classes, lifecycle hooks) is referenced from the relevant spec using `***linked resource***` syntax with the **path as it exists in the host codebase** — e.g. `[base.py](host_project/integrations/base.py)` if the `.plain` module sits next to `host_project/`
-- **Do NOT copy host files into `resources/host/`.** A copy creates a second source of truth that drifts the moment the host file is edited; the rendered code will then disagree with whatever the host actually ships
+- **Do NOT copy host files into `resources/host/`.** A copy creates a second source of truth that drifts the moment the host file is edited; the regenerated code will then disagree with whatever the host actually ships
 - **Do NOT add host files via the `add-resource` skill's default copy behavior** when that behavior would duplicate the file — point at the existing host path directly
 - **Never inline a host file's contents** into a spec
-- **Never describe a host symbol's shape from memory** — the renderer reads the linked file's bytes at its host path and that is the source of truth
+- **Never describe a host symbol's shape from memory** — regeneration reads the linked file's bytes at its host path and that is the source of truth
 - This still obeys the broader [`linked-resources.md`](linked-resources.md) rules: a directory is not a valid link, a URL is not a valid link, a binary is not a valid link. Only the *location* changes — host files live where the host put them, not under `resources/`
 
 ### What still belongs under `resources/`
@@ -93,7 +93,7 @@ The rule of thumb: if the host wrote it and ships it, link it where the host put
 - The additions and overrides are themselves expressed in the linked schema under `resources/contract/` (JSON Schema or OpenAPI), with `allOf` / `$ref` extending the host's schema rather than duplicating fields
 - If a host base class adds fields the integration shouldn't redeclare, the contract schema's `allOf` chain captures that explicitly
 
-## Renderer directives go in the spec, shapes go in the schema
+## Regeneration directives go in the spec, shapes go in the schema
 
 Each contract spec carries the language-specific glue that the schema can't express:
 
@@ -103,7 +103,7 @@ Each contract spec carries the language-specific glue that the schema can't expr
 - Host-package version pins (e.g. `pydantic ~= 2.5`, `fastapi ^0.110`)
 - Framework-specific decorators or metaclasses (`model_config`, `@Depends`, …)
 
-The renderer reads the directives from the spec and the shapes from the linked schema, then emits the host-language class. The spec must **not** also contain a class body or a field list — that creates two sources of truth and they will drift.
+Regeneration reads the directives from the spec and the shapes from the linked schema, then emits the host-language class. The spec must **not** also contain a class body or a field list — that creates two sources of truth and they will drift.
 
 ## Single source of truth for the host root
 
@@ -119,7 +119,7 @@ The renderer reads the directives from the spec and the shapes from the linked s
 
 ## Test-script wiring — copy into the host, run tests there
 
-Embedded integrations are tested **inside the host codebase itself**. The prepare and unit-test scripts copy the renderer's output (`$1`, i.e. `plain_modules/<module>/code/`) into the host's source tree at the module's package path, then compile / test the host project in place. Only the conformance script uses a scratch folder in the system temp directory (`/tmp/<lang>_conformance/`), because the conformance suite is a separate project that consumes the host build as a dependency.
+Embedded integrations are tested **inside the host codebase itself**. The prepare and unit-test scripts copy the regeneration engine's output (`$1`, i.e. `plain_modules/<module>/code/`) into the host's source tree at the module's package path, then compile / test the host project in place. Only the conformance script uses a scratch folder in the system temp directory (`/tmp/<lang>_conformance/`), because the conformance suite is a separate project that consumes the host build as a dependency.
 
 This matters because the integration's generated code references host symbols by their full import path (e.g. `from host_project.integrations.base import IntegrationContract`). Those imports only resolve cleanly when the test process is rooted in the host's package layout — anything else creates path edge cases that bite later in conformance failures.
 
@@ -143,7 +143,7 @@ See [`integration-embedded-testing.md`](integration-embedded-testing.md) for the
 Before declaring an embedded integration done, in addition to the shared checklist in [`integrations.md`](integrations.md):
 
 - [ ] `host-codebase` concept records host root path, host language + version, host dependency manager + manifest, target package path, host base class import path, target generated-class FQN, and the host conventions the contract follows
-- [ ] Contract spec carries renderer directives (target language, target file path, target class name, host base class to subclass, host-package pins) and **links** to the contract schema; no class body is inlined
+- [ ] Contract spec carries regeneration directives (target language, target file path, target class name, host base class to subclass, host-package pins) and **links** to the contract schema; no class body is inlined
 - [ ] Every host symbol referenced in any spec uses its fully qualified import path and is tagged "imported from the host codebase; do not redefine"
 - [ ] Every host file the integration touches is linked at its **original host-relative path** — no host file has been copied into `resources/host/` or anywhere else, and no host file contents are inlined in any spec
 - [ ] `forge-plain` Phase 2's tech-stack decisions are transcribed verbatim from the host (no independent stack choices)
@@ -160,7 +160,7 @@ Before declaring an embedded integration done, in addition to the shared checkli
 ## Anti-patterns specific to embedded integrations
 
 - **Choosing a different language, framework, or dependency manager than the host.** The host stack is inherited; cross-stack `requires` chains are forbidden by [`requires-modules.md`](requires-modules.md)
-- **Redefining a host class under `plain_modules/`.** Reference the host symbol by FQN; let the renderer import it
+- **Redefining a host class under `plain_modules/`.** Reference the host symbol by FQN; let the generated code import it
 - **Inlining a host base class body into the contract spec.** Reference the host file as a linked resource **at its original host-relative path** — do not inline its contents and do not copy it into `resources/`
 - **Copying host source files into `resources/host/` (or anywhere under `resources/`).** That creates a second source of truth that silently drifts from the host. Link the host file in place; the integration `.plain` module already lives inside the host codebase, so the path resolves naturally
 - **Hardcoding the host codebase path in any spec or script.** Read it from the env var declared in the configuration concept

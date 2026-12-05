@@ -1,7 +1,7 @@
 ---
 name: init-config-file
 description: >-
-  Build / finalize the `config.yaml` file(s) that the renderer consumes.
+  Build / finalize the `config.yaml` file(s) that the regeneration engine consumes.
   Pulls together every decision made during Phase 3 of `forge-plain` (script
   paths, template directory, build folders) and emits one canonical
   `config.yaml` per part of the project.
@@ -13,7 +13,7 @@ description: >-
 
 # Init Config File
 
-This skill is the **single authoritative writer** of `config.yaml` for a ***plain project. Anything that ends up in `config.yaml` should go through this skill. The renderer reads it to find the project's test scripts, templates, and output folders.
+This skill is the **single authoritative writer** of `config.yaml` for a ***plain project. Anything that ends up in `config.yaml` should go through this skill. The regeneration engine reads it to find the project's test scripts, templates, and output folders.
 
 ## When to run
 
@@ -36,7 +36,7 @@ If you only fixed a typo inside a `.plain` file and the testing surface didn't m
 
 - It does **not** generate testing scripts. Use `implement-unit-testing-script`, `implement-conformance-testing-script`, or `implement-prepare-environment-script` first; this skill only wires them in.
 - It does **not** decide *whether* the user wants conformance tests, a prepare-environment script, etc. Those decisions belong to `forge-plain` Phase 3. This skill only **records** them.
-- It does **not** invent values for keys whose decisions weren't made — it leaves them out (the renderer falls back to its default) rather than guessing.
+- It does **not** invent values for keys whose decisions weren't made — it leaves them out (the regeneration engine falls back to its default) rather than guessing.
 - It does **not** write secrets. API keys and tokens belong in environment variables, never in `config.yaml`.
 
 ## Valid keys reference
@@ -51,11 +51,11 @@ These keys reflect choices made in Phase 3 of `forge-plain`:
 |---|---|---|---|
 | `unittests-script` | path (string) | — | **Required.** Every project gets a unit-test runner. A relative path resolves against the config file's directory. |
 | `conformance-tests-script` | path (string) | — | Include when the user opted into conformance testing in Phase 3. |
-| `tests-folder` | path (string) or list of paths | — | Include whenever `conformance-tests-script` is set. `plain-parser` and the renderer read test plain files only from these folders and have no default; use `tests`. A relative path resolves against the config file's directory. |
+| `tests-folder` | path (string) or list of paths | — | Include whenever `conformance-tests-script` is set. `plain-parser` and the regeneration engine read test plain files only from these folders and have no default; use `tests`. A relative path resolves against the config file's directory. |
 | `prepare-environment-script` | path (string) | — | Include only when both (a) the user opted into a prepare-environment script and (b) `conformance-tests-script` is also set. Setting prepare without conformance is a hard `plain-healthcheck` failure. |
 | `test-script-timeout` | int (seconds) | `120` | Include only when the user explicitly raised/lowered the default. |
 | `template-dir` | path (string) | — | Include whenever the project has an import module or a custom template directory (e.g. `template/`). Required for projects with shared templates. `plain-parser check` reads it too, so `plain-healthcheck` finds the templates. |
-| `build-folder` | string | `plain_modules` | Include only when the user picked a non-default folder name. Must differ from `build-dest`. The renderer writes `<build-folder>/<module>/code` (implementation + unit tests) and `<build-folder>/<module>/tests` (conformance tests, one folder per functional spec). |
+| `build-folder` | string | `plain_modules` | Include only when the user picked a non-default folder name. Must differ from `build-dest`. The regeneration engine writes `<build-folder>/<module>/code` (implementation + unit tests) and `<build-folder>/<module>/tests` (conformance tests, one folder per functional spec). |
 | `build-dest` | string | `dist` | **Always include with the value `dist`.** This skill pins the output destination explicitly so every project's `config.yaml` has the same, predictable target folder, visible in the file. Must differ from `build-folder`. |
 
 Never put secrets or per-invocation options in `config.yaml`. If the user asks to, refuse and explain why.
@@ -129,15 +129,15 @@ build-dest: dist
 
 ### Step 4 — Hand off
 
-Tell the caller exactly which file(s) were written and invoke `plain-healthcheck` to validate the project end-to-end. Do **not** declare success on your own — `plain-healthcheck` is the source of truth for "is this project ready to render?".
+Tell the caller exactly which file(s) were written and invoke `plain-healthcheck` to validate the project end-to-end. Do **not** declare success on your own — `plain-healthcheck` is the source of truth for "is this project ready to regenerate?".
 
 ## Anti-patterns
 
-- **Inventing values for keys the user never decided on.** Leave them out and let the renderer use its default.
+- **Inventing values for keys the user never decided on.** Leave them out and let the regeneration engine use its default.
 - **Mixing stacks in one config.** `backend/config.yaml` referencing a JS script is always a bug — split into per-part configs instead.
 - **Putting secrets or per-invocation options in `config.yaml`.**
 - **Emitting `prepare-environment-script` without `conformance-tests-script`.** A prepare-environment script only makes sense in service of conformance tests; without one, `plain-healthcheck` will fail.
-- **Emitting `conformance-tests-script` without `tests-folder`.** `plain-parser check` refuses to run on that config, and the renderer reads no test plain file.
+- **Emitting `conformance-tests-script` without `tests-folder`.** `plain-parser check` refuses to run on that config, and the regeneration engine reads no test plain file.
 - **Hand-merging into an existing config.yaml without re-running this skill.** If the user edited the config manually, re-run the skill to re-derive a clean canonical version (after confirming any custom fields with the user).
 
 ## Validation Checklist

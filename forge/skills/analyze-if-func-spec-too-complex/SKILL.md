@@ -1,7 +1,7 @@
 ---
 name: analyze-if-func-spec-too-complex
 description: >-
-  Analyze a functional spec to determine if it is too complex for the renderer.
+  Analyze a functional spec to determine if it is too complex for regeneration.
   A spec is too complex if it would produce more than 200 lines of code changes.
   Use after drafting a new functional spec (during `add-functional-spec`, or
   per spec during `add-functional-specs`) to verify it fits within the
@@ -14,7 +14,7 @@ description: >-
 
 ## Why This Matters
 
-The renderer enforces a hard complexity limit: each functional spec must imply a **maximum of 200 changed lines of code**. If a spec exceeds this, the renderer rejects it with "Functional spec too complex!" and the spec must be broken down. Catching this before insertion saves a failed render cycle.
+Regeneration enforces a hard complexity limit: each functional spec must imply a **maximum of 200 changed lines of code**. If a spec exceeds this, regeneration rejects it with "Functional spec too complex!" and the spec must be broken down. Catching this before insertion saves a failed regeneration cycle.
 
 ## Input
 
@@ -206,7 +206,7 @@ Mentally estimate the implementation. Consider:
 - Error handling paths
 - Import statements and boilerplate
 
-If the estimate exceeds ~150 LOC, the spec is at high risk of being too complex (leave headroom for the renderer to add necessary boilerplate).
+If the estimate exceeds ~150 LOC, the spec is at high risk of being too complex (leave headroom for regeneration to add necessary boilerplate).
 
 ## Output Format
 

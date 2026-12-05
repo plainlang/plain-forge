@@ -36,7 +36,7 @@ meta-commentary, and duplication of an `import` — are in `concise-specs-exampl
 - Write short sentences: one clause plus, at most, one qualifier
 - Use the same word for the same thing every time — synonym variety reads as two different things
 - Do not use adverbs and adjectives that no test can check: `robust`, `seamless`, `efficient`, `scalable`, `comprehensive`, `modern`, `properly`, `gracefully`, `as appropriate`, `where applicable`, `best practices`. Either state the checkable fact (`a response is returned within 200 ms`) or delete the word
-- Do not hedge: `should ideally`, `may optionally`, `typically`, `generally`, `if possible`. A spec states one behavior; a hedge tells the renderer to guess
+- Do not hedge: `should ideally`, `may optionally`, `typically`, `generally`, `if possible`. A spec states one behavior; a hedge makes regeneration guess
 
 | Do not write | Write |
 |---|---|
@@ -58,7 +58,7 @@ meta-commentary, and duplication of an `import` — are in `concise-specs-exampl
 - Nest a sub-bullet only to remove a real ambiguity; a sub-bullet that merely elaborates is filler
 - Consecutive specs that share a subject are usually one spec: if a functionality only tells part of the story of one operation, merge the set, lead with the operation's result, and demote the steps and failure modes to detail under it (see *One operation fragmented into several specs* in `concise-specs-integration-examples.md`)
 - Tables, prose paragraphs, and code blocks do not belong in a section; external artifacts are linked from `resources/` (see `linked-resources.md`)
-- A bullet that answers more than one of *what is it*, *what does it do*, *how is it built*, and *how is it tested* is not one fact — split it across the sections that own those facts, which reads better and is the only way the renderer sees each part (see `module-structure.md`, and *Split one crowded bullet across its owning sections* in `concise-specs-examples.md`)
+- A bullet that answers more than one of *what is it*, *what does it do*, *how is it built*, and *how is it tested* is not one fact — split it across the sections that own those facts, which reads better and is the only way regeneration sees each part (see `module-structure.md`, and *Split one crowded bullet across its owning sections* in `concise-specs-examples.md`)
 
 ## Terse is not a defect
 
@@ -67,7 +67,7 @@ A finished spec usually reads as abrupt: clipped bullets, no connective tissue, 
 - Add a word only to make a line correct, unambiguous, or checkable — never to make it read better
 - Do not merge short bullets into one sentence for rhythm, and do not open a section or a bullet with a lead-in
 - The bar is the other rules — correct, intent intact, reviewable, testable. A spec that clears them is finished however clipped it sounds
-- Filler is not neutral: the renderer reads every line as a requirement, so a line written for flow can invent one
+- Filler is not neutral: regeneration reads every line as a requirement, so a line written for flow can invent one
 
 ## Review pass before writing to disk
 

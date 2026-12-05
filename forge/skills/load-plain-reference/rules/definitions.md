@@ -17,7 +17,7 @@ When writing or editing a `***definitions***` section in a `.plain` file, always
 
 ## Predefined concepts (do not redefine)
 - ***plain ships several predefined concepts that are available in every module without being defined
-- Never add a `***definitions***` entry for any of them — the renderer treats redefinitions as conflicts
+- Never add a `***definitions***` entry for any of them — regeneration treats redefinitions as conflicts
 
 | Predefined concept | Meaning |
 |--------------------|---------|

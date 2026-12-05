@@ -28,7 +28,7 @@ fi
 
 # Resolve the conformance tests folder to an absolute path so it can be used
 # after changing into the working folder ($2 may be relative to the invocation
-# directory on older renderers; newer renderers pass it as an absolute path).
+# directory on older regeneration engines; newer regeneration engines pass it as an absolute path).
 case "$2" in
   /*) CONFORMANCE_TESTS_FOLDER="$2" ;;
   *)  CONFORMANCE_TESTS_FOLDER="$(pwd)/$2" ;;

@@ -6,7 +6,7 @@ description: >-
   manager, and external service the project needs on the host machine. Probe
   the host for each one, then emit a `PASS` / `FAIL` report listing what's
   installed (with versions), what's missing, and concrete OS-specific install
-  commands for the gaps. Run this any time someone is about to render, test,
+  commands for the gaps. Run this any time someone is about to regenerate, test,
   or onboard onto a ***plain project for the first time.
 ---
 
@@ -14,14 +14,14 @@ description: >-
 
 **Load the rules first.** Before you read, edit, or write any `.plain` file, invoke the `load-plain-reference` skill and read the rule files it routes you to. Skip this only if `load-plain-reference` already ran in this conversation.
 
-This skill answers one question: **does the host machine have everything the ***plain project needs to render and test?** It reads the project, derives the requirement list, probes the machine, and returns a report. It never installs anything itself — that decision belongs to the user.
+This skill answers one question: **does the host machine have everything the ***plain project needs to regenerate and test?** It reads the project, derives the requirement list, probes the machine, and returns a report. It never installs anything itself — that decision belongs to the user.
 
 ## When to run
 
-- **First time you open a ***plain project on a new machine** — before the first render or `./test_scripts/run_unittests*.sh` invocation. This is the most common case.
+- **First time you open a ***plain project on a new machine** — before the first regeneration or `./test_scripts/run_unittests*.sh` invocation. This is the most common case.
 - **At the start of `forge-plain` Phase 3 environment verification** — `forge-plain` historically did this inline; delegate to this skill instead so the same check runs the same way everywhere.
 - **After `add-feature`** — when the new feature brought in a new dependency (a new framework, a new service, a new package manager) the project didn't need before.
-- **Before a real render** — alongside `plain-healthcheck`. `plain-healthcheck` answers "are the specs renderable?"; this skill answers "can this machine render them?". Both should pass.
+- **Before a real regeneration** — alongside `plain-healthcheck`. `plain-healthcheck` answers "are the specs regenerable?"; this skill answers "can this machine regenerate them?". Both should pass.
 - **Onboarding** — when a teammate (or CI runner, or fresh dev container) is about to start using the project.
 - **Debugging a confusing failure** — when a test script exits with "command not found", "module not found", "could not connect", or similar before any test runs.
 - **On demand** — whenever the user asks "what do I need to install for this project?".
@@ -148,7 +148,7 @@ Worked example — the GPU case:
 Add these to every requirement list regardless of project:
 
 - A shell matching the testing scripts' extension (Bash for `.sh`, PowerShell for `.ps1`).
-- `git` (the renderer uses it; almost every plain project tracks itself in git).
+- `git` (the regeneration engine uses it; almost every plain project tracks itself in git).
 - `plain-parser` and **Python 3.11 or newer** — `plain-healthcheck` validates every module with `plain-parser check`. Probe `python3 --version` and `plain-parser --help`; install with `pipx install plain-parser` or `uv tool install plain-parser`. plain-forge needs plain-parser 0.2.0 or newer (`plain-parser check --help` lists `--tests-folder`); upgrade an older one with `uv tool upgrade plain-parser` or `plain-forge update`. When `plain-parser --help` is not found but `~/.local/bin/plain-parser` (or the same file in `uv tool dir --bin`) exists, report `WARN`, not `FAIL`: it is installed but off `PATH`, fixed with `export PATH="$HOME/.local/bin:$PATH"` or `uv tool update-shell`. `plain-parser` is installed with uv, which fetches its own Python, so do not `FAIL` on a missing or older system `python3` when `plain-parser` itself runs.
 
 ### Step 3 — Probe the host
