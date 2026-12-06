@@ -122,7 +122,7 @@ Apply the fix based on the diagnosed root cause. Use the appropriate skill:
    - What the generated code was doing (the symptom in code)
    - Which spec(s) caused the issue (the root cause)
    - What was changed in the specs (the fix)
-   - What to expect after re-rendering
+   - What to expect after regenerating
 3. **If uncertain**, present the diagnosis and proposed fix to the user for confirmation before making changes. Some bugs have multiple possible causes — when in doubt, explain the options and let the user decide.
 
 ## Debugging Strategies
