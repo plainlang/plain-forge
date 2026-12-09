@@ -20,6 +20,7 @@ State the planned split to the user (e.g. "I'll create `backend/config.yaml` and
 
 ```yaml
 unittests-script: test_scripts/run_unittests_<language>.<sh|ps1>
+# Or, for Pyro, specify unittests-command: ["go", "test", "./..."]
 conformance-tests-script: test_scripts/run_conformance_tests_<language>.<sh|ps1>
 prepare-environment-script: test_scripts/prepare_environment_<language>.<sh|ps1>
 ```
@@ -33,7 +34,7 @@ template_dir: template
 ## Topics (in order)
 
 1. **Unit-test framework** — e.g. pytest, Jest, JUnit, Go's `testing` package. Suggest one that fits the Phase 2 language if the user has no preference.
-   - Author a `:UnitTests:` framework requirement in `***implementation reqs***` at the appropriate scope (template if shared, otherwise on the module) — e.g. "`:UnitTests:` should use pytest" plus "`:UnitTests:` are run via `pytest tests/`". Generate `run_unittests` (and any framework config it needs, e.g. `pytest.ini`, `jest.config.js`) via `implement-unit-testing-script`. Add the `unittests-script:` entry to the relevant `config.yaml`(s), creating each file if it doesn't exist yet.
+   - Author a `:UnitTests:` framework requirement in `***implementation reqs***` at the appropriate scope (template if shared, otherwise on the module) — e.g. "`:UnitTests:` should use pytest" plus "`:UnitTests:` are run via `pytest tests/`". For Pyro, offer a direct argument list under `unittests-command` when the test tool can run in the staged build without a wrapper. For a script, generate `run_unittests` and any framework config through `implement-unit-testing-script` and add `unittests-script`. Use one runner setting per config.
    - Review the framework req, the generated script paths, and the new `config.yaml` entry.
 2. **Unit-test types and architecture mapping** — which of unit tests and integration tests the user wants, and how tests map to the Phase 2 architectural layers (e.g. one test module per service, repository tests with an in-memory store). Author a `:UnitTests:` scope / architecture requirement in `***implementation reqs***`, phrased in terms of `:UnitTests:` so the partition is visible. Review that requirement.
 3. **Conformance testing** — explicitly ask whether conformance / end-to-end tests should be part of the project. This drives whether `run_conformance_tests` is generated and whether test plain files with conformance scenarios are authored. If the user is unsure, briefly explain the tradeoff (extra scripts + one test plain file per functionality vs. lighter setup) and let them choose.
