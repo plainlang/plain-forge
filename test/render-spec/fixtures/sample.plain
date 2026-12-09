@@ -1,0 +1,35 @@
+---
+import: base
+requires: m_lib
+description: Fixture spec exercising every section.
+---
+
+***definitions***
+
+> a dropped comment right after the marker
+
+- :Widget: is a thing with a name.
+  - the name is a non-empty string.
+
+- :Registry: holds many :Widget:.
+> another dropped comment
+
+***implementation reqs***
+
+- Implement in Python 3.
+- Use :UnitTests: with pytest.
+
+***test reqs***
+
+- Run :ConformanceTests: with pytest.
+
+***functional specs***
+
+# create-widget
+A :Widget: is created from a name.
+
+# list-widgets
+All :Widget: items in the :Registry: are listed.
+
+# delete-widget
+A :Widget: is deleted by name.

@@ -1,0 +1,8 @@
+# create-widget
+A :Widget: is created from a name.
+
+# list-widgets
+All :Widget: items in the :Registry: are listed.
+
+# delete-widget
+A :Widget: is deleted by name.

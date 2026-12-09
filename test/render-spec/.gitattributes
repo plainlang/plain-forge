@@ -1,0 +1,9 @@
+# The render-spec scripts emit LF, and run_tests.py compares their output byte
+# for byte against expected/*.txt, so keep these files LF on every checkout.
+*.py text eol=lf
+*.plain text eol=lf
+*.txt text eol=lf
+
+# Deliberate exception: this fixture keeps its CRLF endings to prove the
+# parser strips \r from spec input.
+fixtures/sample-crlf.plain -text
