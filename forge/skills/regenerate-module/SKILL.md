@@ -1,10 +1,11 @@
 ---
-name: render-spec
+name: regenerate-module
 description: >-
-  Renders a .plain specification module into working, tested code. Use when
-  asked to render, build, or implement a .plain spec file or module: resolves
-  and renders its required/imported modules in dependency order, producing
-  implementation code in plain_module/code/, conformance tests in
+  Regenerates working, tested code from a .plain specification module. Use when
+  asked to regenerate code from a .plain spec file or module, or to render,
+  build, or implement one:
+  resolves and regenerates its required/imported modules in dependency order,
+  producing implementation code in plain_module/code/, conformance tests in
   plain_module/tests/, and the target module's output in dist/.
 ---
 
@@ -25,7 +26,7 @@ Do every step yourself. Never hand any step to a subagent, Agent/Task tool or wo
 2. `py -3 -c "import sys; sys.version_info >= (3, 8) and print('python: %d.%d.%d' % sys.version_info[:3])"`
 3. `python -c "import sys; sys.version_info >= (3, 8) and print('python: %d.%d.%d' % sys.version_info[:3])"`
 
-Report the Python tool and version you settled on. If none of the three prints a `python:` line, Python 3.8 or newer is a missing dependency: abort the rendering and report it.
+Report the Python tool and version you settled on. If none of the three prints a `python:` line, Python 3.8 or newer is a missing dependency: abort the regeneration and report it.
 
 # Step 1: Introduction, inputs and outputs
 
@@ -33,15 +34,15 @@ Your mission is to implement software code as defined by .plain specifications (
 To understand the specs language, load the complete `<skill_folder>/references/plain-lang.md`.
 
 Input arguments are:
-* <TargetModule> which is the filename of to the module spec to be rendered.
+* <TargetModule> which is the filename of to the module spec to regenerate from.
 
 Inputs artifacts are:
 * specs of <TargetModule> and the modules it requires or imports, including referenced files inside the specs.
 * the test plain files of those modules, holding the test scenarios of every :plainFunctionality:.
 
 Generated artifacts are:
-* :RenderPlan: is a table listing all the modules for rendering and current render state. :RenderPlan: lives in `./.pyro/render-plan.md`.
-* :plainImplementationCode: lives under `./plain_module/code`. Every module is rendered into this same folder, each building on top of the previously rendered ones.
+* :RegenerationPlan: is a table listing all the modules for regeneration and current regeneration state. :RegenerationPlan: lives in `./.pyro/regeneration-plan.md`.
+* :plainImplementationCode: lives under `./plain_module/code`. Every module is regenerated into this same folder, each building on top of the previously regenerated ones.
 * :ConformanceTests: and :AcceptanceTests: are living under `./plain_module/tests`.
 * Internal working files (dependencies, per-module requirements) live under `./.pyro`.
 
@@ -55,60 +56,60 @@ Generated artifacts are:
   * `--output <path>` writes the result to `<path>`.
   * Always gather sections with this script - never transcribe or summarize them by hand.
 
-`scripts/test_scenarios.py` prints the test scenarios of one module to stdout, grouped by func-id in render order:
+`scripts/test_scenarios.py` prints the test scenarios of one module to stdout, grouped by func-id in regeneration order:
   `<python> "<skill_folder>/scripts/test_scenarios.py" <module.plain>`
   * It binds every test plain file in the `tests/` folder next to the spec to its :plainFunctionality: by the file's `module:` and `func_id:` frontmatter.
   * Its output is the complete list of :ConformanceTests: and :AcceptanceTests: for the module.
   * Always gather scenarios with this script - never transcribe or summarize them by hand.
 
-# Step 2: Prepare the :RenderPlan:
+# Step 2: Prepare the :RegenerationPlan:
 
 Find and read the frontmatter of <TargetModule> and all specs that <TargetModule> requires.
 
 Ensure there are no loops in the dependency graph of modules. If there are, abandon the work and describe the error (loop).
 
-Prepare the optimal order for rendering <TargetModule> and all the required modules based on the dependency graph.
+Prepare the optimal order for regenerating <TargetModule> and all the required modules based on the dependency graph.
 
-Prepare a :RenderPlan: : List all the modules to be rendered in the planned rendering order in the example format from `<skill_folder>/references/render-plan.md` and write it to :RenderPlan: file (overwrite if already exists).
+Prepare a :RegenerationPlan: : List all the modules to be regenerated in the planned regeneration order in the example format from `<skill_folder>/references/regeneration-plan.md` and write it to :RegenerationPlan: file (overwrite if already exists).
 
 
 ## Step 3: Verifying the environment
 
 If any dependency is missing - DO NOT INSTALL ANYTHING, but do:
-* immediatly abort the rendering
+* immediatly abort the regeneration
 * report with message listing missing dependencies.
 
 ### Step 3.1: Dependencies
 
 Report with a message "Step 3.1: Dependencies".
 
-Gather all :plainImplementationReqs: and :plainTestReqs: from all specs of the modules' to be rendered:
-* `<python> "<skill_folder>/scripts/plain_sections.py" --include-filename impl-reqs <all specs to be rendered>`
-* `<python> "<skill_folder>/scripts/plain_sections.py" --include-filename test-reqs <all specs to be rendered>`
+Gather all :plainImplementationReqs: and :plainTestReqs: from all specs of the modules' to be regenerated:
+* `<python> "<skill_folder>/scripts/plain_sections.py" --include-filename impl-reqs <all specs to regenerate from>`
+* `<python> "<skill_folder>/scripts/plain_sections.py" --include-filename test-reqs <all specs to regenerate from>`
 
 Write a list of all the required dependencies for implementation and for tests into `.pyro/dependencies.md` file. Verify all the all the dependendencies are present and update the list.
 
 Report with a message showing the `.pyro/dependencies.md`.
 
 
-## Step 4: Rendering
+## Step 4: Regeneration
 
-Render every module yourself - never delegate any module to a subagent, Agent/Task tool or workflow.
+Regenerate every module yourself - never delegate any module to a subagent, Agent/Task tool or workflow.
 
-Before rendering the first module, create the folders `plain_module/code`, `plain_module/tests` and `.pyro` (skip any that already exist).
+Before regenerating the first module, create the folders `plain_module/code`, `plain_module/tests` and `.pyro` (skip any that already exist).
 
-Load the :RenderPlan: and for every module follow precisely the steps:
+Load the :RegenerationPlan: and for every module follow precisely the steps:
 
 ### Step 4.1: Specs, reqs, test scenarios
 Report with a message "Step 4.1: Loading specs, collecting reqs and test scenarios for: <module> + <required-or-imported-modules>".
 
 Run the command with helper script, where <specs> are the module's spec followed by the specs of its imported or required modules:
 `<python> "<skill_folder>/scripts/plain_sections.py" all <specs>`
-The output of this command are all the necessary specs for succesfully rendering this module.
+The output of this command are all the necessary specs for succesfully regenerating this module.
 
 Run command to collect all the test scenarios of the <module>:
 `<python> "<skill_folder>/scripts/test_scenarios.py" <module.plain>`
-* If the script exits 1, abort the rendering and report its message.
+* If the script exits 1, abort the regeneration and report its message.
 * Repeat every warning of the script to the user.
 
 Write the lists of requirements using the helper script, where <specs> are module's spec plus the specs of its imported modules:
@@ -151,14 +152,14 @@ Read the list `.pyro/<module>/test-reqs.md` and for every item:
 IMPORTANT: if any requirement list item is not passing, go back to the implementation (step 4.2), debug and fix it in the code.
 
 
-When all 4.x steps are done, continue with rendering the next module until no more modules are left.
+When all 4.x steps are done, continue with regenerating the next module until no more modules are left.
 
 ## Step 5: Finalize and report
 
-When all modules are rendered do:
+When all modules are regenerated do:
 - remove installed dependency artifacts (e.g. `node_modules/`, `.venv/`, `__pycache__/`, vendored packages) in `plain_module/code`, but keep the dependency manifests and lock files so dependencies can be reinstalled later.
 - copy all of the files in the `plain_module/code` folder to the `./dist` folder:
   `<python> "<skill_folder>/scripts/copy_folder.py" plain_module/code dist`
-- prepare a short report on the :plainImplementationCode: and :ConformanceTests:, naming every :plainFunctionality: that was rendered without :ConformanceTests:
+- prepare a short report on the :plainImplementationCode: and :ConformanceTests:, naming every :plainFunctionality: that was regenerated without :ConformanceTests:
 - present commands to run tests (unit and/or conformance tests)
-- present the command to run the rendered <TargetModule>
+- present the command to run the regenerated <TargetModule>

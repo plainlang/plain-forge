@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# Tests for skills/render-spec/scripts/plain_sections.py.
+# Tests for forge/skills/regenerate-module/scripts/plain_sections.py.
 #
-# Usage: python3 test/render-spec/run_plain_sections_tests.py   (normally via test/render-spec/run_tests.py)
+# Usage: python3 test/regenerate-module/run_plain_sections_tests.py   (normally via test/regenerate-module/run_tests.py)
 # Exit:  0 all assertions passed, 1 something failed.
 #
 # The assertion helpers live in tests/harness.py: byte-exact comparisons, every
@@ -22,7 +22,7 @@ from harness import assert_rc, assert_stdout, bad, ok, read, run
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-SCRIPT = os.path.join(ROOT, "forge", "skills", "render-spec", "scripts", "plain_sections.py")
+SCRIPT = os.path.join(ROOT, "forge", "skills", "regenerate-module", "scripts", "plain_sections.py")
 FIXTURES = os.path.join(HERE, "fixtures")
 EXPECTED = os.path.join(HERE, "expected")
 
@@ -152,6 +152,30 @@ def run_suite(tmp):
         ok("old-syntax spec warns, no acceptance tests body")
     else:
         bad("old-syntax spec warns, no acceptance tests body")
+
+    # 9c. Inside a fenced code block a section marker and a `>` line are plain text.
+    fenced_spec = os.path.join(tmp, "fenced.plain")
+    with open(fenced_spec, "wb") as handle:
+        handle.write(b"***definitions***\n\n- :Note: is shown as:\n\n  ```plain\n"
+                     b"  ***functional specs***\n  > not a comment\n  ```\n\n"
+                     b"***functional specs***\n\n# alpha\n")
+    assert_stdout("a marker inside a fence is plain text",
+                  b"- :Note: is shown as:\n\n  ```plain\n  ***functional specs***\n"
+                  b"  > not a comment\n  ```\n", "defs", fenced_spec)
+    assert_stdout("the marker after the fence still opens its section", b"# alpha\n",
+                  "func-specs", fenced_spec)
+
+    # 9d. A fence still open at the end warns once, and the file is read with no fences.
+    unclosed = os.path.join(tmp, "unclosed.plain")
+    with open(unclosed, "wb") as handle:
+        handle.write(b"***definitions***\n\n~~~\n- :Note: is a thing.\n\n"
+                     b"***functional specs***\n\n# alpha\n")
+    rc, out, err = run("func-specs", unclosed)
+    if rc == 0 and out == b"# alpha\n" and err.count(b"never closed") == 1:
+        ok("an unclosed fence warns once and the file is read as before")
+    else:
+        bad("an unclosed fence warns once and the file is read as before",
+            "exit %d, out %r, err %r" % (rc, out, err))
 
     # 10. Flags are accepted after the positional arguments too.
     assert_stdout("flag after positionals", want_filename, "defs", SAMPLE, "--include-filename")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Shared assertion helpers for the test/render-spec/run_*_tests.py suites. Not a suite
+# Shared assertion helpers for the test/regenerate-module/run_*_tests.py suites. Not a suite
 # itself - the run_tests.py discovery glob wants run_<name>_tests.py, which
 # this filename is not.
 #
