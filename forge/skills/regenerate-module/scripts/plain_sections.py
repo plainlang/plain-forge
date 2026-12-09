@@ -20,6 +20,12 @@
 # section's own marker so the sections stay distinguishable. `>` comment lines are always
 # dropped. With --include-filename each body is preceded by a "## <path>" heading.
 #
+# Lines inside a fenced code block are kept as plain text, so a marker, heading or `>` line
+# there has no effect. A fence opens on a line that starts with three or more backticks or
+# tildes. It closes on the next line holding only at least as many of the same character. A
+# fence still open at the end of a file is a warning, and that file is read with no fences.
+# So is a fence that opens again with an info string, such as ```json, before it closes.
+#
 # --output <path> (or --output=<path>) writes the result to <path> instead of stdout, creating
 # missing parent folders, so callers never need shell redirection. Windows PowerShell 5.1
 # writes UTF-16LE for `>` and `>>`, which corrupts files that later steps read back, so
@@ -91,6 +97,10 @@ SECTIONS = {
 COMMENT_RE = re.compile(r"^[ \t]*>")
 BLANK_RE = re.compile(r"^[ \t]*$")
 MARKER_RE = re.compile(r"^[ \t]*\*\*\*(.*)\*\*\*[ \t]*$")
+FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
+
+# Files whose unclosed fence was already warned about, so each is named once per run.
+unclosed_warned = set()
 
 
 def byte_sink(stream):
@@ -155,6 +165,45 @@ def read_lines(path):
     return [line[:-1] if line.endswith("\r") else line for line in text.split("\n")]
 
 
+def frontmatter_end(lines):
+    """Index of the first line after the YAML frontmatter; 0 when the file has none."""
+    if not lines or lines[0].strip() != "---":
+        return 0
+    for index in range(1, len(lines)):
+        if lines[index].strip() == "---":
+            return index + 1
+    return 0
+
+
+def fenced(lines, start=0):
+    """Per line, whether it is inside a fenced code block, the fence lines included.
+
+    None when a fence is still open at the end of `lines`, or opens again before it closes.
+    """
+    inside = [False] * len(lines)
+    fence = None
+    for index in range(start, len(lines)):
+        line = lines[index]
+        if fence is None:
+            match = FENCE_RE.match(line)
+            if match is not None:
+                fence = match.group(1)
+                inside[index] = True
+            continue
+        match = FENCE_RE.match(line)
+        if (match is not None and match.group(1)[0] == fence[0]
+                and len(match.group(1)) >= len(fence)
+                and line[match.end():].strip(" \t") != ""):
+            return None  # an opener with an info string: the closer before it is missing
+        inside[index] = True
+        closing = line.strip(" \t")
+        if len(closing) >= len(fence) and closing == fence[0] * len(closing):
+            fence = None
+    if fence is not None:
+        return None
+    return inside
+
+
 def extract(path, want, show_path):
     """The body of `want` in `path`, newline-terminated; None when the section is absent."""
     buf = []
@@ -165,8 +214,16 @@ def extract(path, want, show_path):
         for _ in range(pending):
             buf.append("")
 
-    for line in read_lines(path):
-        marker = marker_name(line)
+    lines = read_lines(path)
+    inside = fenced(lines, frontmatter_end(lines))
+    if inside is None:
+        if path not in unclosed_warned:
+            unclosed_warned.add(path)
+            warning("%s: a code fence is never closed, so the file is read with no fences" % path)
+        inside = [False] * len(lines)
+
+    for line, in_fence in zip(lines, inside):
+        marker = None if in_fence else marker_name(line)
         col0 = line.startswith("***")
 
         if marker is not None and col0:
@@ -184,7 +241,7 @@ def extract(path, want, show_path):
             continue
         if not in_section:
             continue
-        if COMMENT_RE.match(line):
+        if not in_fence and COMMENT_RE.match(line):
             continue
         if BLANK_RE.match(line):
             if buf:

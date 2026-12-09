@@ -2,7 +2,7 @@
 name: regenerate
 description: >-
   Trigger when asked to regenerate, regen or render a spec, module, or ***plain module.
-  Do not call `render-spec` directly, always go through `regenerate` skill.
+  Do not call `regenerate-module` directly, always go through `regenerate` skill.
 ---
 
 # Regenerate
@@ -13,13 +13,13 @@ The regeneration target is the ***plain spec file, or the module no other module
 Never automatically pick a regeneration engine if multiple regeneration engines are available - always ask the user, unless the user already named one.
 Never save the regeneration engine preference in memory - unless the user explicitly asks you to save it.
 
-In every message to the user, say "regenerate" (and "regenerating", "regenerated", "regeneration engine"), never "render" (and "rendering", "rendered", "renderer"). This also applies to everything this skill starts, including the engine's own progress messages. Skill and command names such as `render-spec` stay as they are.
+In every message to the user, say "regenerate" (and "regenerating", "regenerated", "regeneration engine"), never "render" (and "rendering", "rendered", "renderer"). This also applies to everything this skill starts, including the engine's own progress messages. Skill and command names such as `regenerate-module` stay as they are.
 
 ## Known regeneration engines
 
 ### pyro
-- **Detect:** a `render-spec` skill is available in this session.
-- **Invoke:** `/render-spec <module>.plain`.
+- **Detect:** a `regenerate-module` skill is available in this session.
+- **Invoke:** `/regenerate-module <module>.plain`.
 - **Output:** code in `plain_module/code/`, tests in `plain_module/tests/`, final copy in `dist/`,
   working files in `.pyro/`.
 

@@ -1,4 +1,4 @@
-# Render Plan
+# Regeneration Plan
 
 | Order | Module | Spec File | Imports | Requires | Functional Reqs | Status* |
 |-------|--------|-----------|---------|----------|-----|--------|

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# Entry point for the whole test suite: discovers every test/render-spec/run_*_tests.py
+# Entry point for the whole test suite: discovers every test/regenerate-module/run_*_tests.py
 # and runs each with this same interpreter. CI and humans call only this file,
 # so a newly added suite is picked up with no workflow edit.
 #
-# Usage: python3 test/render-spec/run_tests.py        (Windows: py -3 test\render-spec\run_tests.py)
+# Usage: python3 test/regenerate-module/run_tests.py        (Windows: py -3 test\regenerate-module\run_tests.py)
 # Exit:  0 every suite passed, 1 something failed.
 #
 # The glob matches run_<name>_tests.py only, so it skips this file (nothing

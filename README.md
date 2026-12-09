@@ -215,7 +215,7 @@ plain-forge keeps a single canonical source of truth under `forge/`. The `plain-
 
 ```
 forge/                       # canonical content, copied verbatim on install
-  skills/                    # all skills used during spec writing, plus pyro's `render-spec`
+  skills/                    # all skills used during spec writing, plus pyro's `regenerate-module`
   rules/                     # spec-writing rules (installed as workspace instructions)
 
 bin/

@@ -1,6 +1,6 @@
 # Test scenarios of sample
 
-> The complete list of tests to implement for this module. The renderer
+> The complete list of tests to implement for this module. The agent
 > implements these scenarios and no others; it never invents one.
 
 ## create-widget
