@@ -1,0 +1,2 @@
+# reject-empty-name
+An empty name is rejected and the :Registry: stays unchanged.

@@ -34,7 +34,8 @@
   "scripts": {
     "build": "tsx bin/forge-build.ts",
     "clean": "tsx bin/forge-build.ts --clean",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:render-spec": "python3 test/render-spec/run_tests.py"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

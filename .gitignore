@@ -17,3 +17,6 @@ conformance_tests
 
 # local release credentials (Slack bot token)
 .env.release
+
+# Python bytecode from running the render-spec scripts and their tests
+__pycache__/
