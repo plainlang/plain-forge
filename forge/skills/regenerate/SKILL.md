@@ -18,8 +18,8 @@ In every message to the user, say "regenerate" (and "regenerating", "regenerated
 ## Known regeneration engines
 
 ### pyro
-- **Detect:** a `render-spec` or `pyro:render-spec` skill is available in this session.
-- **Invoke:** `/render-spec <module>.plain` or `/pyro:render-spec <module>.plain`.
+- **Detect:** a `render-spec` skill is available in this session.
+- **Invoke:** `/render-spec <module>.plain`.
 - **Output:** code in `plain_module/code/`, tests in `plain_module/tests/`, final copy in `dist/`,
   working files in `.pyro/`.
 

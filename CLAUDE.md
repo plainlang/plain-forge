@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 So a change here is almost always one of: (a) editing the installer CLI, or (b) editing the instructional content under `forge/skills/` (the authoring rules live in `forge/skills/load-plain-reference/rules/`). These need different mindsets — see "Editing `forge/` content" below.
 
-`plain-forge` only *authors* `.plain` specs. Rendering specs into code is done by a **separate** renderer, which this repo does not contain.
+`plain-forge` mainly *authors* `.plain` specs. It also ships pyro, a regeneration engine, as the `render-spec` skill in `forge/skills/render-spec/`: its source lives here and is edited like any other skill (no submodule, no bundling step). Users reach it through the `regenerate` skill, which also supports the separate `codeplain` engine that this repo does not contain.
 
 ## Commands
 
