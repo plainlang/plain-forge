@@ -185,11 +185,11 @@ Once your `.plain` files are ready (and `plain-healthcheck` is green), regenerat
 /regenerate <module>.plain
 ```
 
-`regenerate` picks the regeneration engine: the only one installed, or the one you choose when several are. It knows two regeneration engines: [pyro](https://github.com/plainlang/pyro) and [codeplain](https://codeplain.ai).
+`regenerate` picks the regeneration engine: the only one installed, or the one you choose when several are. It knows two regeneration engines: pyro and [codeplain](https://codeplain.ai).
 
 #### Regenerate with pyro
 
-plain-forge ships [pyro](https://github.com/plainlang/pyro), an open-source regeneration engine that runs inside your AI coding agent. `regenerate` invokes it for you. It resolves the modules the target requires or imports, regenerates them in dependency order, and writes:
+plain-forge ships pyro, an open-source regeneration engine that runs inside your AI coding agent. `regenerate` invokes it for you. It resolves the modules the target requires or imports, regenerates them in dependency order, and writes:
 
 - implementation code and unit tests to `plain_module/code/`
 - conformance tests to `plain_module/tests/`
@@ -215,7 +215,7 @@ plain-forge keeps a single canonical source of truth under `forge/`. The `plain-
 
 ```
 forge/                       # canonical content, copied verbatim on install
-  skills/                    # all skills used during spec writing
+  skills/                    # all skills used during spec writing, plus pyro's `render-spec`
   rules/                     # spec-writing rules (installed as workspace instructions)
 
 bin/
@@ -223,11 +223,7 @@ bin/
   python-tools.mjs           # installs or upgrades uv + plain-parser during `install` and `update` (until plain-parser ships on npm)
   download-uv.mjs            # downloads uv with Node's fetch, for hosts without curl/wget or CA certificates
 
-vendor/
-  pyro/                      # git submodule: plainlang/pyro, pinned to the release plain-forge ships
-
 scripts/
-  bundle-pyro.sh             # copies vendor/pyro's skills into forge/skills/ at publish time
   deploy.sh                  # publishes a release to npm from a workstation
 
 test/
@@ -235,26 +231,6 @@ test/
   python-tools.test.mjs      # tests for the uv + plain-parser install step
 
 package.json                 # ships only `bin/cli.mjs`, `bin/python-tools.mjs`, `bin/download-uv.mjs` and `forge/` to npm
-```
-
-### Bundled pyro skill
-
-The `render-spec` skill comes from [pyro](https://github.com/plainlang/pyro), which has its own release cycle. It is included as a **git submodule** at [`vendor/pyro`](vendor/pyro), so the exact pyro commit plain-forge ships is visible in the repository. Clone with submodules:
-
-```bash
-git clone --recurse-submodules https://github.com/plainlang/plain-forge.git
-# or, in an existing clone:
-git submodule update --init
-```
-
-Agents only discover skills that sit directly under `skills/`, so the npm publish CI job copies `vendor/pyro/skills/render-spec` into `forge/skills/render-spec` (gitignored) with `scripts/bundle-pyro.sh` just before `npm publish`. Run the script yourself to try the skill locally.
-
-To ship a newer pyro, bump the submodule to pyro's `main` (it only ever points at pyro's latest stable release) and commit the new pointer:
-
-```bash
-git submodule update --remote vendor/pyro
-git add vendor/pyro
-git commit -m "Bump pyro to vX.Y.Z"
 ```
 
 On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them into the chosen agent directory (`.claude/`, `.agents/` for Codex/Copilot/universal, `.forge/`, or `.opencode/` — see the per-agent table above for global-scope paths), recording every file it wrote in `<agent-dir>/.plain-forge/manifest.json` so `update` can later refresh and prune precisely. For agents that need it, it also wires the rules pointer into `opencode.json` or ForgeCode's `AGENTS.md` (see [How the rules get applied per agent](#how-the-rules-get-applied-per-agent)).

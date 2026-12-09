@@ -64,13 +64,11 @@ jobs:
       # The notify job replies in the start notice's thread.
       slack-ts: ${{ steps.slack-start.outputs.ts }}
       version: ${{ steps.pkg.outputs.version }}
-      pyro: ${{ steps.pyro.outputs.version }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.release.tag_name }}
-          submodules: true
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -83,18 +81,6 @@ jobs:
           npm --version
 
       - run: npm ci
-
-      - name: Bundle pyro's render-spec skill
-        id: pyro
-        run: ./scripts/bundle-pyro.sh
-
-      # forge/skills/render-spec is gitignored, so prove npm still packs it
-      # rather than shipping a package without the renderer.
-      - name: Check the bundled skill is in the package
-        run: |
-          npm pack --dry-run --json \
-            | jq -e '[.[]][0].files[] | select(.path == "forge/skills/render-spec/SKILL.md")' >/dev/null \
-            || { echo "::error::forge/skills/render-spec is missing from the npm package"; exit 1; }
 
       - name: Read the version from the release tag
         id: pkg
@@ -170,12 +156,9 @@ jobs:
       version: ${{ steps.pre.outputs.version }}
       base: ${{ steps.pre.outputs.base }}
       skip: ${{ steps.guard.outputs.skip }}
-      pyro: ${{ steps.pyro.outputs.version }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: true
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -188,16 +171,6 @@ jobs:
           npm --version
 
       - run: npm ci
-
-      - name: Bundle pyro's render-spec skill
-        id: pyro
-        run: ./scripts/bundle-pyro.sh
-
-      - name: Check the bundled skill is in the package
-        run: |
-          npm pack --dry-run --json \
-            | jq -e '[.[]][0].files[] | select(.path == "forge/skills/render-spec/SKILL.md")' >/dev/null \
-            || { echo "::error::forge/skills/render-spec is missing from the npm package"; exit 1; }
 
       # package.json on main is stale by design, so the published `latest` is
       # the only reliable base. Bump its patch and append the commit sha: the
@@ -255,7 +228,6 @@ jobs:
             echo "| version | \`${{ steps.pre.outputs.version }}\` |"
             echo "| dist-tag | \`next\` |"
             echo "| \`latest\` still | \`${{ steps.pre.outputs.base }}\` |"
-            echo "| pyro | \`${{ steps.pyro.outputs.version }}\` |"
             echo
             echo "Try it: \`npx plain-forge@next install\`"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -326,7 +298,7 @@ jobs:
             thread_ts: ${{ env.THREAD_TS }}
             text: >-
               *plain-forge*: `v${{ needs.publish.outputs.version }}` published to npm :white_check_mark:
-              (bundles pyro `${{ needs.publish.outputs.pyro }}`). Install with `npx plain-forge@latest update`.${{ env.RELEASE_URL != '' && format(' <{0}|View release>.', env.RELEASE_URL) || (needs.linear-release.result == 'failure' || needs.linear-release.outputs.outcome == 'failure') && ' Recording it in Linear failed :warning:.' || '' }}
+              Install with `npx plain-forge@latest update`.${{ env.RELEASE_URL != '' && format(' <{0}|View release>.', env.RELEASE_URL) || (needs.linear-release.result == 'failure' || needs.linear-release.outputs.outcome == 'failure') && ' Recording it in Linear failed :warning:.' || '' }}
 
       # Success also puts a ✅ on the start notice, so the result shows in the
       # channel without another message. Needs the app's reactions:write scope.
@@ -368,7 +340,7 @@ jobs:
             channel: ${{ vars.SLACK_CHANNEL_ID }}
             text: >-
               *plain-forge*: prerelease `${{ needs.prerelease.outputs.version }}` published to npm :package:
-              (bundles pyro `${{ needs.prerelease.outputs.pyro }}`). Try it with `npx plain-forge@next install`.
+              Try it with `npx plain-forge@next install`.
               `latest` is untouched at `${{ needs.prerelease.outputs.base }}`.
               From <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ env.SHORT_SHA }}> by *${{ github.actor }}*.
 

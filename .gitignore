@@ -17,6 +17,3 @@ conformance_tests
 
 # local release credentials (Slack bot token)
 .env.release
-
-# copied from vendor/pyro at publish time by scripts/bundle-pyro.sh
-forge/skills/render-spec/
