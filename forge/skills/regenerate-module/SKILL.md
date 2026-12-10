@@ -109,8 +109,8 @@ Load the :RegenerationPlan: and for every module follow precisely the steps:
 Report with a message "Step 4.1: Loading specs, collecting reqs and test scenarios for: <module> + <required-or-imported-modules>".
 
 Run the command with helper script, where <specs> are the module's spec followed by the specs of its imported or required modules:
-`<python> "<skill_folder>/scripts/plain_sections.py" all <specs>`
-The output of this command is all the specs needed to regenerate this module.
+`<python> "<skill_folder>/scripts/plain_sections.py" --include-filename all <specs>`
+The output of this command is all the specs needed to regenerate this module. Each spec's content follows a `## <path>` heading naming its file. Regenerate only the :plainFunctionality: under the heading of <module>'s own spec: the content under the other headings is context, and the functionalities there are already regenerated.
 
 Run command to collect all the test scenarios of the <module>:
 `<python> "<skill_folder>/scripts/test_scenarios.py" <module.plain>`
