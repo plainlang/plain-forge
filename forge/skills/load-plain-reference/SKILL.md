@@ -52,6 +52,7 @@ All paths are relative to this `SKILL.md`.
 | Definitions, implementation reqs, or test reqs text | `rules/bullet-continuation.md` |
 | Any `.plain` text or example | `rules/concise-specs.md` |
 | Drafting or trimming spec wording, or reviewing a spec for verbosity | `rules/concise-specs-examples.md` |
+| Regenerating code from specs (see `regenerate-module`) | `rules/module-structure.md`, `rules/definitions.md`, `rules/func-specs.md`, `rules/semantic-ids.md`, `rules/test-plain-files.md`, `rules/impl-reqs.md`, `rules/test-reqs.md`, plus the `import`, `requires`, concept, and linked-file rows above that match what the specs use. The `bullet-continuation` and `concise-specs` rules are for writing specs: do not load them |
 
 For a whole-file review or a task spanning several sections, load the union of the applicable rule
 files. Do not load every rule by default.

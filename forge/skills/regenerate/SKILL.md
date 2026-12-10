@@ -19,7 +19,8 @@ In every message to the user, say "regenerate" (and "regenerating", "regenerated
 
 ### pyro
 - **Detect:** a `regenerate-module` skill is available in this session.
-- **Invoke:** `/regenerate-module <module>.plain`.
+- **Invoke:** the `regenerate-module` skill, with `<module>.plain` as its argument. It is hidden from
+  the user's slash commands, so invoke it yourself.
 - **Output:** code in `plain_module/code/`, tests in `plain_module/tests/`, final copy in `dist/`,
   working files in `.pyro/`.
 
