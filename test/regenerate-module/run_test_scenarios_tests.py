@@ -513,6 +513,16 @@ A :Widget: named "Widžet" is created - naïve.
     assert_rc("--output without a path exits 2", 2, SAMPLE, "--output")
     assert_rc("--help exits 2", 2, "--help")
 
+    # 11. Importing plain_sections.py leaves no __pycache__ folder inside the skill: the
+    # installer does not track it, and a local npm pack would ship it.
+    cache = os.path.join(os.path.dirname(SCRIPT), "__pycache__")
+    shutil.rmtree(cache, ignore_errors=True)
+    assert_rc("a run after clearing the bytecode cache exits 0", 0, SAMPLE)
+    if os.path.exists(cache):
+        bad("a run writes no __pycache__ into the skill's scripts folder")
+    else:
+        ok("a run writes no __pycache__ into the skill's scripts folder")
+
 
 if __name__ == "__main__":
     sys.exit(main())
