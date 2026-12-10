@@ -1,15 +1,19 @@
 ---
 name: regenerate-module
 description: >-
-  Regenerates working, tested code from a .plain specification module. Use when
-  asked to regenerate code from a .plain spec file or module, or to render,
-  build, or implement one:
-  resolves and regenerates its required/imported modules in dependency order,
-  producing implementation code in plain_module/code/, conformance tests in
-  plain_module/tests/, and the target module's output in dist/.
+  Internal regeneration engine (pyro) behind the `regenerate` skill. Regenerates
+  working, tested code from a .plain module and the modules it requires or
+  imports, in dependency order, writing implementation code to
+  plain_module/code/, conformance tests to plain_module/tests/, and the target
+  module's output to dist/. Never pick this skill for a user request to
+  regenerate, render, build, or implement a spec: those go to `regenerate`.
+  Use when the `regenerate` skill invokes it.
+user-invocable: false
 ---
 
 # Skill instructions
+
+**Load the rules first.** Before you read, edit, or write any `.plain` file, invoke the `load-plain-reference` skill and read the rule files it routes you to. Skip this only if `load-plain-reference` already ran in this conversation.
 
 When starting each step or substep, report with a message "Starting Step <Step_ID>: <Description>".
 
@@ -31,7 +35,8 @@ Report the Python tool and version you settled on. If none of the three prints a
 # Step 1: Introduction, inputs and outputs
 
 Your mission is to implement software code as defined by .plain specifications (specs).
-To understand the specs language, load the complete `<skill_folder>/references/plain-lang.md`.
+To understand the specs language, invoke the `load-plain-reference` skill for the task "regenerating code from specs" and read the rule files it routes you to. Those rules are the only description of the language: never guess at syntax they do not cover.
+Where a rule or reference names a location for generated output (`plain_modules/`, `test_scripts/`), the locations in this skill apply instead.
 
 Input arguments are:
 * <TargetModule> which is the filename of to the module spec to regenerate from.
