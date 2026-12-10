@@ -19,12 +19,12 @@ So a change here is almost always one of: (a) editing the installer CLI, or (b) 
 npm test                                                   # full suite: node --test test/*.test.mjs
 node --test --test-name-pattern="<regex>" test/*.test.mjs  # run a single test by name
 node --test test/cli.test.mjs                              # run a single test file
-npm run test:regenerate-module                             # Python suites for the regenerate-module scripts
+npm run test:regenerate-module                             # only the Python suites for the regenerate-module scripts
 ```
 
 - Test runner is **Node's built-in `node:test`** (`node:assert/strict`) — not jest/vitest, no test framework dependency. Requires Node ≥18.
 - `test/cli.test.mjs` mixes unit tests (importing named exports from `bin/cli.mjs`) with black-box integration tests that `spawnSync` the real CLI into isolated temp `HOME`/cwd dirs.
-- `test/regenerate-module/` holds stdlib-only Python suites (plus fixtures and expected output) for `forge/skills/regenerate-module/scripts/`. `npm test` does not run them: use `npm run test:regenerate-module`, or `python3 test/regenerate-module/run_<name>_tests.py` for one suite. CI runs them on Python 3.8, the oldest version the scripts support. When changing a script, update its suite.
+- `test/regenerate-module/` holds stdlib-only Python suites (plus fixtures and expected output) for `forge/skills/regenerate-module/scripts/`. `test/regenerate-module.test.mjs` runs each suite as one Node test, so `npm test` covers them and needs Python 3.8 or newer on `PATH` (it fails without one). `npm run test:regenerate-module` runs only these suites, and `python3 test/regenerate-module/run_<name>_tests.py` runs one directly. A separate CI job runs them on Python 3.8, the oldest version the scripts support, on Ubuntu and Windows. When changing a script, update its suite.
 - Releases are cut by publishing a GitHub Release tagged `vX.Y.Z`, which publishes to npm via OIDC — see [RELEASING.md](RELEASING.md). The version lives in the tag, so `package.json` on `main` is intentionally stale.
 - **There is no working build or lint step.** `package.json` declares `build`/`clean` scripts (`tsx bin/forge-build.ts`) and `tsconfig.json` references `bin/**/*.ts` + `runtimes/**/*.ts`, but **those files do not exist** — `npm run build`/`npm run clean` error out. The TS toolchain (tsx/typescript) is vestigial; the CLI is plain `.mjs` run directly by Node. Don't try to build.
 
