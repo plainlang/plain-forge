@@ -46,6 +46,13 @@ def assert_file(desc, path, want):
         ok(desc)
 
 
+def assert_gone(desc, path):
+    if os.path.lexists(path):
+        bad(desc, "still there: %s" % path)
+    else:
+        ok(desc)
+
+
 def main():
     tmp = tempfile.mkdtemp()
     try:
@@ -81,6 +88,66 @@ def run_suite(tmp):
     assert_rc("no args exits 2", 2)
     assert_rc("one arg exits 2", 2, src)
     assert_rc("three args exit 2", 2, src, fresh, fresh)
+
+    # 5. --mirror: what the source does not hold is deleted, the rest is overwritten.
+    mirror = os.path.join(tmp, "mirror")
+    write(os.path.join(mirror, "a.txt"), b"stale\n")
+    write(os.path.join(mirror, "gone.txt"), b"left by an earlier copy\n")
+    write(os.path.join(mirror, "gone", "deep", "c.txt"), b"left by an earlier copy\n")
+    write(os.path.join(mirror, "sub", "old.txt"), b"left by an earlier copy\n")
+    assert_stdout("mirror copy exits 0, silent", b"", "--mirror", src, mirror)
+    assert_file("mirror: same-name file overwritten", os.path.join(mirror, "a.txt"), b"alpha\n")
+    assert_file("mirror: nested file copied", os.path.join(mirror, "sub", "b.txt"), b"beta\n")
+    assert_gone("mirror: stale file deleted", os.path.join(mirror, "gone.txt"))
+    assert_gone("mirror: stale folder deleted", os.path.join(mirror, "gone"))
+    assert_gone("mirror: stale file in a kept folder deleted", os.path.join(mirror, "sub", "old.txt"))
+
+    # 6. --mirror: a file where the source has a folder, and a folder where it has a file.
+    swapped = os.path.join(tmp, "swapped")
+    write(os.path.join(swapped, "sub"), b"a file named like the source folder\n")
+    write(os.path.join(swapped, "a.txt", "inner.txt"), b"a folder named like the source file\n")
+    assert_stdout("mirror over swapped kinds exits 0", b"", src, swapped, "--mirror")
+    assert_file("mirror: folder replaces a file", os.path.join(swapped, "sub", "b.txt"), b"beta\n")
+    assert_file("mirror: file replaces a folder", os.path.join(swapped, "a.txt"), b"alpha\n")
+
+    # 7. --mirror into a destination that does not exist yet is a plain copy.
+    new = os.path.join(tmp, "deep", "new")
+    assert_stdout("mirror into a missing destination exits 0", b"", "--mirror", src, new)
+    assert_file("mirror: fresh copy", os.path.join(new, "sub", "b.txt"), b"beta\n")
+
+    # 8. --mirror deletes nothing when the source is bad or the folders overlap.
+    kept = os.path.join(tmp, "kept")
+    write(os.path.join(kept, "mine.txt"), b"keep me\n")
+    assert_rc("mirror from a missing source exits 1", 1, "--mirror",
+              os.path.join(tmp, "absent"), kept)
+    assert_file("mirror: a missing source deletes nothing", os.path.join(kept, "mine.txt"),
+                b"keep me\n")
+    assert_rc("mirror onto the source itself exits 1", 1, "--mirror", src, src)
+    assert_rc("mirror into a folder of the source exits 1", 1, "--mirror", src,
+              os.path.join(src, "sub"))
+    assert_rc("mirror into a parent of the source exits 1", 1, "--mirror", src, tmp)
+    assert_file("mirror: overlapping folders delete nothing in the source",
+                os.path.join(src, "sub", "b.txt"), b"beta\n")
+    assert_file("mirror: overlapping folders delete nothing in the destination",
+                os.path.join(kept, "mine.txt"), b"keep me\n")
+
+    # 9. --mirror removes a link in the destination instead of copying through it.
+    outside = os.path.join(tmp, "outside")
+    write(os.path.join(outside, "theirs.txt"), b"not ours\n")
+    linked = os.path.join(tmp, "linked")
+    os.makedirs(linked)
+    try:
+        os.symlink(outside, os.path.join(linked, "sub"), target_is_directory=True)
+    except (OSError, NotImplementedError):
+        ok("mirror: link test skipped, this platform cannot create links here")
+    else:
+        assert_stdout("mirror over a linked folder exits 0", b"", "--mirror", src, linked)
+        assert_file("mirror: the link became a real folder", os.path.join(linked, "sub", "b.txt"),
+                    b"beta\n")
+        assert_gone("mirror: nothing was written through the link",
+                    os.path.join(outside, "b.txt"))
+        assert_file("mirror: the link's target is untouched",
+                    os.path.join(outside, "theirs.txt"), b"not ours\n")
 
 
 if __name__ == "__main__":
