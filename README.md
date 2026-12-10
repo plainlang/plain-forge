@@ -229,6 +229,7 @@ scripts/
 test/
   cli.test.mjs               # tests for the install / update CLI
   python-tools.test.mjs      # tests for the uv + plain-parser install step
+  regenerate-module.test.mjs # runs the Python suites below as part of `npm test`
   regenerate-module/         # Python tests for pyro's scripts (`npm run test:regenerate-module`)
 
 package.json                 # ships only `bin/cli.mjs`, `bin/python-tools.mjs`, `bin/download-uv.mjs` and `forge/` to npm
