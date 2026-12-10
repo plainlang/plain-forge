@@ -229,6 +229,7 @@ scripts/
 test/
   cli.test.mjs               # tests for the install / update CLI
   python-tools.test.mjs      # tests for the uv + plain-parser install step
+  regenerate-module/         # Python tests for pyro's scripts (`npm run test:regenerate-module`)
 
 package.json                 # ships only `bin/cli.mjs`, `bin/python-tools.mjs`, `bin/download-uv.mjs` and `forge/` to npm
 ```
@@ -245,6 +246,7 @@ On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them int
 | `init-plain-project` | Lightweight project initializer — scaffolds `template/base.plain` (base impl + test reqs), a stub top-level module, the testing scripts, and `config.yaml`. No functional specs, no concepts, no validation. Pair with `add-feature` to grow the project feature-by-feature. |
 | `add-feature` | Interview the user about a single feature, then write all the specs for it |
 | `regenerate` | Entry point for regeneration: detects the installed ***plain regeneration engines, asks which one to use when there is more than one, and regenerates the code from a `.plain` module. See [Regenerating code](#regenerating-code). |
+| `regenerate-module` | Internal: the pyro regeneration engine that `regenerate` runs. Hidden from slash commands; always go through `regenerate`. |
 
 ### Spec Authoring
 
