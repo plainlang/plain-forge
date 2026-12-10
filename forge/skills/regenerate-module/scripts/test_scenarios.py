@@ -39,6 +39,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+# Importing the sibling script would leave a __pycache__ folder inside the installed skill,
+# which the installer does not track and so never removes. Set before the import below.
+sys.dont_write_bytecode = True
+
 import plain_sections  # noqa: E402  - the sibling script in this same folder
 from plain_sections import byte_sink, extract, read_lines, write_text  # noqa: E402
 
