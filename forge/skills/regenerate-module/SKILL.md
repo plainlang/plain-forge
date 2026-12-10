@@ -19,7 +19,7 @@ When starting each step or substep, report with a message "Starting Step <Step_I
 
 Do every step yourself. Never hand any step to a subagent, Agent/Task tool or workflow. Module count or spec size are not exceptions.
 
-# Step 0: Python interpreter
+## Step 0: Python interpreter
 
 `<skill_folder>` is the absolute path of the directory holding this `SKILL.md`. Resolve it now and reuse it everywhere in this skill where `<skill_folder>` is used:
   * On Claude Code it is `${CLAUDE_SKILL_DIR}`; on other agents derive it from the location this skill was loaded from.
@@ -32,14 +32,14 @@ Do every step yourself. Never hand any step to a subagent, Agent/Task tool or wo
 
 Report the Python tool and version you settled on. If none of the three prints a `python:` line, Python 3.8 or newer is a missing dependency: abort the regeneration and report it.
 
-# Step 1: Introduction, inputs and outputs
+## Step 1: Introduction, inputs and outputs
 
 Your mission is to implement software code as defined by .plain specifications (specs).
 To understand the specs language, invoke the `load-plain-reference` skill for the task "regenerating code from specs" and read the rule files it routes you to. Those rules are the only description of the language: never guess at syntax they do not cover.
 Where a rule or reference names a location for generated output (`plain_modules/`, `test_scripts/`), the locations in this skill apply instead.
 
 Input arguments are:
-* <TargetModule> which is the filename of to the module spec to regenerate from.
+* <TargetModule> which is the filename of the module spec to regenerate from.
 
 Inputs artifacts are:
 * specs of <TargetModule> and the modules it requires or imports, including referenced files inside the specs.
@@ -48,7 +48,7 @@ Inputs artifacts are:
 Generated artifacts are:
 * :RegenerationPlan: is a table listing all the modules for regeneration and current regeneration state. :RegenerationPlan: lives in `./.pyro/regeneration-plan.md`.
 * :plainImplementationCode: lives under `./plain_module/code`. Every module is regenerated into this same folder, each building on top of the previously regenerated ones.
-* :ConformanceTests: and :AcceptanceTests: are living under `./plain_module/tests`.
+* :ConformanceTests: and :AcceptanceTests: live under `./plain_module/tests`.
 * Internal working files (dependencies, per-module requirements) live under `./.pyro`.
 
 ### Available tools and paths
@@ -67,7 +67,7 @@ Generated artifacts are:
   * Its output is the complete list of :ConformanceTests: and :AcceptanceTests: for the module.
   * Always gather scenarios with this script - never transcribe or summarize them by hand.
 
-# Step 2: Prepare the :RegenerationPlan:
+## Step 2: Prepare the :RegenerationPlan:
 
 Find and read the frontmatter of <TargetModule> and all specs that <TargetModule> requires.
 
@@ -81,18 +81,18 @@ Prepare a :RegenerationPlan: : List all the modules to be regenerated in the pla
 ## Step 3: Verifying the environment
 
 If any dependency is missing - DO NOT INSTALL ANYTHING, but do:
-* immediatly abort the regeneration
+* immediately abort the regeneration
 * report with message listing missing dependencies.
 
 ### Step 3.1: Dependencies
 
 Report with a message "Step 3.1: Dependencies".
 
-Gather all :plainImplementationReqs: and :plainTestReqs: from all specs of the modules' to be regenerated:
+Gather all :plainImplementationReqs: and :plainTestReqs: from all specs of the modules to be regenerated:
 * `<python> "<skill_folder>/scripts/plain_sections.py" --include-filename impl-reqs <all specs to regenerate from>`
 * `<python> "<skill_folder>/scripts/plain_sections.py" --include-filename test-reqs <all specs to regenerate from>`
 
-Write a list of all the required dependencies for implementation and for tests into `.pyro/dependencies.md` file. Verify all the all the dependendencies are present and update the list.
+Write a list of all the required dependencies for implementation and for tests into `.pyro/dependencies.md` file. Verify all the dependencies are present and update the list.
 
 Report with a message showing the `.pyro/dependencies.md`.
 
@@ -110,7 +110,7 @@ Report with a message "Step 4.1: Loading specs, collecting reqs and test scenari
 
 Run the command with helper script, where <specs> are the module's spec followed by the specs of its imported or required modules:
 `<python> "<skill_folder>/scripts/plain_sections.py" all <specs>`
-The output of this command are all the necessary specs for succesfully regenerating this module.
+The output of this command is all the specs needed to regenerate this module.
 
 Run command to collect all the test scenarios of the <module>:
 `<python> "<skill_folder>/scripts/test_scenarios.py" <module.plain>`
@@ -121,7 +121,7 @@ Write the lists of requirements using the helper script, where <specs> are modul
 * impl. reqs: `<python> "<skill_folder>/scripts/plain_sections.py" impl-reqs <specs> --output .pyro/<module>/impl-reqs.md`
 * test reqs: `<python> "<skill_folder>/scripts/plain_sections.py" test-reqs <specs> --output .pyro/<module>/test-reqs.md`
 Both lists hold the requirements verbatim - never paraphrase, reorder or drop any of them.
-  
+
 ### Step 4.2: Implement code and tests
 Report with a message "Step 4.2: Implementation of <module>".
 
@@ -137,7 +137,7 @@ Implement :ConformanceTests: and :AcceptanceTests: from the test scenarios of St
 * Write no test for a :plainFunctionality: marked `> no test plain file` or `> no test scenarios`.
 
 ### Step 4.3: Tests verification
-Report with a message "#Step 4.3: Tests verification of <module>".
+Report with a message "Step 4.3: Tests verification of <module>".
 
 If any tests are failing, go back to the implementation step (4.2), debug it and fix implementation code:
 * Run and verify all :ConformanceTests: and :AcceptanceTests: are passing.
