@@ -36,7 +36,8 @@ Report the Python tool and version you settled on. If none of the three prints a
 
 Your mission is to implement software code as defined by .plain specifications (specs).
 To understand the specs language, invoke the `load-plain-reference` skill for the task "regenerating code from specs" and read the rule files it routes you to. Those rules are the only description of the language: never guess at syntax they do not cover.
-Where a rule or reference names a location for generated output (`plain_modules/`, `test_scripts/`), the locations in this skill apply instead.
+Where a rule or reference names a location for generated output (`plain_modules/`), the locations in this skill apply instead.
+When a requirement names a test script (for example one under `test_scripts/`), run that script as written: pass `plain_module/code` as its build folder and, if it takes one, `plain_module/tests` as its conformance tests folder.
 
 Input arguments are:
 * <TargetModule> which is the filename of the module spec to regenerate from.
