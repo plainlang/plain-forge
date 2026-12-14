@@ -14,7 +14,7 @@ this `SKILL.md`, are the source of truth for `.plain` syntax and authoring const
 restate or override them.
 
 **First, confirm the rules about to be loaded are current.** On the first invocation of this skill in
-a session, invoke `check-forge-version` before loading any rule file. A stale rs-toolkit ships stale
+a session, invoke `check-rs-toolkit-version` before loading any rule file. A stale rs-toolkit ships stale
 rules, so every routing decision below inherits its verdict.
 
 If that skill reports a stale or unconfirmed install, tell the user clearly that **authoring on an

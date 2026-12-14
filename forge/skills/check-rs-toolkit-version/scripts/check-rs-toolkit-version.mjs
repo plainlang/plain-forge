@@ -3,9 +3,9 @@
 // Report whether the rs-toolkit installed on this machine is the latest
 // published version.
 //
-//   node check-forge-version.mjs            # human-readable report
-//   node check-forge-version.mjs --json     # machine-readable report
-//   node check-forge-version.mjs --offline  # skip the registry, list installs only
+//   node check-rs-toolkit-version.mjs            # human-readable report
+//   node check-rs-toolkit-version.mjs --json     # machine-readable report
+//   node check-rs-toolkit-version.mjs --offline  # skip the registry, list installs only
 //
 // Exit codes (the verdict is also the first line of stdout):
 //   0  PASS   — every install found is at the latest version
@@ -38,9 +38,9 @@ const SIGNATURE_SKILLS = [
 
 // The install this script is executing from, found by walking up its own path
 // rather than trusting cwd:
-//   <baseDir>/skills/check-forge-version/scripts/check-forge-version.mjs
+//   <baseDir>/skills/check-rs-toolkit-version/scripts/check-rs-toolkit-version.mjs
 // Without this, running the script from its own directory (the natural reading
-// of "node scripts/check-forge-version.mjs") would scan the skill folder as if
+// of "node scripts/check-rs-toolkit-version.mjs") would scan the skill folder as if
 // it were a project root and report NONE while sitting inside a live install.
 // Returns null when running from the source repo, where forge/ is not an
 // install.
@@ -304,7 +304,7 @@ async function main() {
     const msg =
       `NONE — no rs-toolkit install found.\n\n` +
       "Checked these directories (none held a .rs-toolkit/manifest.json or a\n" +
-      "recognizable forge skill tree):\n" +
+      "recognizable rs-toolkit skill tree):\n" +
       candidateInstalls().map((c) => `  ${c.dir}`).join("\n") +
       `\n\nInstall it with:\n\n    npx ${PKG} install\n`;
     console.log(asJson ? JSON.stringify({ verdict: "NONE", installs: [] }, null, 2) : msg);
@@ -363,6 +363,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(`ERROR — check-forge-version failed unexpectedly: ${err.message}`);
+  console.error(`ERROR — check-rs-toolkit-version failed unexpectedly: ${err.message}`);
   process.exit(3);
 });

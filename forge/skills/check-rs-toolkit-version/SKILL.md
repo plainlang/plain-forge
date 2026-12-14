@@ -1,5 +1,5 @@
 ---
-name: check-forge-version
+name: check-rs-toolkit-version
 description: >-
   Reports whether the rs-toolkit installation on this machine is current. Enumerates every agent
   directory rs-toolkit can install into — project scope and global scope, across all supported
@@ -8,13 +8,13 @@ description: >-
   every install that is current, stale, or unmanaged. For a stale install it surfaces the exact
   `npx @plainlang/rs-toolkit update` command and asks the user to run it. This concerns the rs-toolkit
   tooling itself, so it is not tied to any ***plain project or authoring workflow. Use when someone
-  asks whether rs-toolkit is up to date, on the first use of a forge skill in a session, after a
-  forge skill or rule behaves unexpectedly, or when a rule referenced in conversation appears to be
+  asks whether rs-toolkit is up to date, on the first use of an rs-toolkit skill in a session, after an
+  rs-toolkit skill or rule behaves unexpectedly, or when a rule referenced in conversation appears to be
   missing. Do not use to perform the update, which stays the user's decision. Do not use to check a
   project's host tooling, which is what `check-plain-env` covers.
 ---
 
-# Check Forge Version
+# Check rs-toolkit version
 
 This skill answers one question: **is the rs-toolkit installed on this machine the latest published
 version?** It reads the installed version from every install's manifest, compares each against the
@@ -27,11 +27,11 @@ directory. Do not invoke `load-plain-reference` for it; no authoring rules apply
 
 ## When to run
 
-- **On the first use of any forge skill in a session** — the cheapest moment to discover that the
+- **On the first use of any rs-toolkit skill in a session** — the cheapest moment to discover that the
   skills and rules about to be followed are from a superseded release.
 - **On demand** — whenever the user asks whether rs-toolkit is up to date, which version is
   installed, or where it is installed.
-- **After a forge skill or rule behaves unexpectedly** — a skill that contradicts the documented
+- **After an rs-toolkit skill or rule behaves unexpectedly** — a skill that contradicts the documented
   behavior, or a rule file that is missing entirely, is most often a stale install rather than a bug.
 - **When a skill or rule named in conversation does not exist on disk** — a newer release probably
   added it.
@@ -55,11 +55,11 @@ directory. Do not invoke `load-plain-reference` for it; no authoring rules apply
 Run the bundled script with the `terminal` tool, passing its path relative to this `SKILL.md`:
 
 ```
-node scripts/check-forge-version.mjs
+node scripts/check-rs-toolkit-version.mjs
 ```
 
 **Run it from the project root** whose project-scope install should be checked, giving the full path
-to the script — for a Claude layout, `node .claude/skills/check-forge-version/scripts/check-forge-version.mjs`.
+to the script — for a Claude layout, `node .claude/skills/check-rs-toolkit-version/scripts/check-rs-toolkit-version.mjs`.
 The script always reports the install it lives in and the global installs regardless of where it is
 invoked, but it can only find a *project-scope* install in the current working directory. When the
 report is missing an install that is known to exist, re-run it from that project's root before
@@ -143,7 +143,7 @@ confirm the result rather than assuming it worked.
 
 ## Validation Checklist
 
-- [ ] `scripts/check-forge-version.mjs` was actually executed; no verdict was inferred from memory or
+- [ ] `scripts/check-rs-toolkit-version.mjs` was actually executed; no verdict was inferred from memory or
       from a bare `npm view`.
 - [ ] The verdict reported to the user matches the script's first line and exit code.
 - [ ] Every install the script listed was relayed with its agent, scope, and path.
