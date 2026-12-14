@@ -4,14 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-`plain-forge` is an npm package with two distinct halves:
+`rs-toolkit` is an npm package (`@plainlang/rs-toolkit`) with two distinct halves:
 
-1. **A tiny installer CLI** (`bin/cli.mjs`) — `npx plain-forge install|update|uninstall`.
+1. **A tiny installer CLI** (`bin/cli.mjs`) — `npx @plainlang/rs-toolkit install|update|uninstall`.
 2. **The actual product** under `forge/` — a library of AI-agent *skills* and *rules* that teach an agent to author and maintain `***plain` specification files. The CLI copies `forge/` verbatim into an agent directory; there is **no build step** and no generated/committed output.
 
 So a change here is almost always one of: (a) editing the installer CLI, or (b) editing the instructional content under `forge/skills/` (the authoring rules live in `forge/skills/load-plain-reference/rules/`). These need different mindsets — see "Editing `forge/` content" below.
 
-`plain-forge` mainly *authors* `.plain` specs. It also ships pyro, a regeneration engine, as the `regenerate-module` skill in `forge/skills/regenerate-module/`: its source lives here and is edited like any other skill (no submodule, no bundling step). Users reach it through the `regenerate` skill, which also supports the separate `codeplain` engine that this repo does not contain.
+`rs-toolkit` mainly *authors* `.plain` specs. It also ships pyro, a regeneration engine, as the `regenerate-module` skill in `forge/skills/regenerate-module/`: its source lives here and is edited like any other skill (no submodule, no bundling step). Users reach it through the `regenerate` skill, which also supports the separate `codeplain` engine that this repo does not contain.
 
 ## Commands
 
@@ -37,7 +37,7 @@ An ESM file with **zero runtime dependencies**, plus `bin/python-tools.mjs` (see
   `SCOPES`: `project` (cwd) / `global` (`$HOME`). Global ForgeCode and OpenCode paths have explicit
   exceptions in `resolveBaseDir`. `CONTENT_DIRS = [skills, rules, docs]` (missing source dirs are
   silently skipped).
-- **install** writes `forge/{skills,rules,docs}` into `<agentDir>/`, recording every written file in `<agentDir>/.plain-forge/manifest.json`. It **refuses** (exit 1) if a manifest or a "forge signature" already exists — install never overwrites in place; you use `update` for that. It then runs `ensurePlainParser()` from `bin/python-tools.mjs`, which installs plain-parser with `uv tool install` (or upgrades one older than 0.2.0 with `uv tool upgrade`), installing uv first with astral's `install.sh` (Linux/macOS) or `install.ps1` (Windows). It never throws: on failure it prints the manual commands and the install still succeeds. `--skip-plain-parser` skips it, and the integration tests always pass it. The file is temporary and goes away once plain-parser ships on npm.
+- **install** writes `forge/{skills,rules,docs}` into `<agentDir>/`, recording every written file in `<agentDir>/.rs-toolkit/manifest.json`. It **refuses** (exit 1) if a manifest or a "forge signature" already exists — install never overwrites in place; you use `update` for that. It then runs `ensurePlainParser()` from `bin/python-tools.mjs`, which installs plain-parser with `uv tool install` (or upgrades one older than 0.2.0 with `uv tool upgrade`), installing uv first with astral's `install.sh` (Linux/macOS) or `install.ps1` (Windows). It never throws: on failure it prints the manual commands and the install still succeeds. `--skip-plain-parser` skips it, and the integration tests always pass it. The file is temporary and goes away once plain-parser ships on npm.
 - **update** auto-detects every install across both scopes × all agents, re-copies the fresh tree, and **prunes** files that were in the old manifest but no longer ship (confirmed individually unless `--yes`). Only manifest-recorded files are ever prune candidates, so the user's own/third-party files are never touched. It also runs `ensurePlainParser()`, so a plain-parser older than 0.2.0 is upgraded.
 - **uninstall** deletes exactly `manifest.files` then the manifest; refuses (exit 1) on a manifest-less install rather than guessing which files are its own.
 - Legacy (manifest-less) installs are recognized only when **all** of `FORGE_SIGNATURE_SKILLS` (`forge-plain`, `add-feature`, `debug-specs`, `load-plain-reference`) are present, then refreshed and given a manifest going forward.
@@ -58,7 +58,7 @@ This is the heart of the product. Everything under `forge/` is **instructional t
   restate `.plain` authoring rules. Integration rules load only for integration work. Agents read only
   rules not already in context. Every file in its `rules/` needs a row in the routing table — a test
   enforces this, because an unrouted rule is never loaded.
-- **`forge/rules/` holds only the `plain-forge.md` pointer.** The installer copies it into the agent's
+- **`forge/rules/` holds only the `rs-toolkit.md` pointer.** The installer copies it into the agent's
   always-on rules location (Claude Code loads it when a `.plain` file is read, OpenCode every session,
   ForgeCode through its `AGENTS.md` pointer block), so it stays a short pointer to `load-plain-reference`. Never put authoring
   rules there: their context cost would be paid in every session instead of only by the tasks that

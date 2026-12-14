@@ -1,4 +1,4 @@
-# Releasing plain-forge
+# Releasing rs-toolkit
 
 Publishing a GitHub Release is the release. Everything else is automated.
 
@@ -63,14 +63,14 @@ attestation automatically.
 ### Pre-releases
 
 Tick **Set as a pre-release** on the release form. The package publishes under the
-`next` dist-tag, so `npm install plain-forge` (which resolves `latest`) is unaffected.
+`next` dist-tag, so `npm install @plainlang/rs-toolkit` (which resolves `latest`) is unaffected.
 Semver pre-release tags work too: `v1.1.0-rc.1`.
 
 ## Every merge into main publishes a prerelease
 
 No action needed — it is automatic. Merging into `main` runs the `prerelease` job in
 `publish.yml`, which publishes to the **`next`** dist-tag. `latest` is never touched, so
-`npx plain-forge` users only ever see cut releases.
+`npx @plainlang/rs-toolkit` users only ever see cut releases.
 
 The version is derived in the runner, never committed:
 
@@ -89,8 +89,8 @@ above). Patch-bumping it puts every prerelease *below* the release it anticipate
 Consuming them:
 
 ```bash
-npx plain-forge@next install         # newest prerelease
-npx plain-forge@1.0.21-next.a3f9c21  # one exact commit
+npx @plainlang/rs-toolkit@next install         # newest prerelease
+npx @plainlang/rs-toolkit@1.0.21-next.a3f9c21  # one exact commit
 ```
 
 `--tag next` is repointed by each publish, so `@next` is always the most recently
@@ -130,7 +130,7 @@ with the changelog link last:
 
 - Refactors, CI, dependencies — things that don't change behaviour for users.
 
-**Full Changelog**: https://github.com/plainlang/plain-forge/compare/v1.0.20...v1.0.21
+**Full Changelog**: https://github.com/plainlang/rs-toolkit/compare/v1.0.20...v1.0.21
 ```
 
 Editing a release afterwards fires `release: edited`, not `published`, so fixing typos
@@ -161,7 +161,7 @@ root (gitignored). Without them the release still ships, with a warning, unannou
 
 | what | where | note |
 |---|---|---|
-| Trusted publisher | npmjs.com → `plain-forge` → Settings → Trusted Publisher | GitHub Actions, `plainlang/plain-forge`, workflow `publish.yml` |
+| Trusted publisher | npmjs.com → `@plainlang/rs-toolkit` → Settings → Trusted Publisher | GitHub Actions, `plainlang/rs-toolkit`, workflow `publish.yml` |
 | `SLACK_BOT_TOKEN`, `SLACK_CHANNEL_ID` | org secret, org variable | CI notifications are skipped without the variable; `scripts/deploy.sh` reads the same two locally |
 | `LINEAR_ACCESS_KEY` | repo secret | records stable releases in Linear, with their PRs and the GitHub release text; only logged until the `LINEAR_RELEASE_MODE` variable is `live` |
 | Branch protection | `main` | `Test (node 22 / 24)` required, no force pushes, no deletion |
@@ -201,7 +201,7 @@ publish with `scripts/deploy.sh`.
 
 ## After a release
 
-- npm: `npm view plain-forge version`
-- Provenance: `npm view plain-forge@<version> dist.attestations`
+- npm: `npm view @plainlang/rs-toolkit version`
+- Provenance: `npm view @plainlang/rs-toolkit@<version> dist.attestations`
 - Deployments: repo → **Deployments → npm**
-- Users update with `npx plain-forge@latest update`
+- Users update with `npx @plainlang/rs-toolkit@latest update`
