@@ -11,7 +11,7 @@ Rs-toolkit is organized around four kinds of work, each with its own entry-point
 Pick whichever entry point matches how much upfront design you want:
 
 - **`forge-plain`** — full end-to-end interview. One question at a time, immediate writes to disk, covers product → tech stack → testing → validation in four phases. Produces a complete `.plain` project with `config.yaml`, test scripts, and a passing `plain-healthcheck` before handing off.
-- **`init-plain-project`** — lightweight scaffold. Asks only about the base technology, project kind, and whether conformance testing is on; emits a template module, a stub top-level module, the testing scripts, and a `config.yaml`. No interview, no specs — pair it with `add-feature` to grow the project feature by feature.
+- **`init-plain-project`** — lightweight scaffold. Asks only about the project's technology stack, project kind, and whether conformance testing is on; emits a template module, a stub top-level module, the testing scripts, and a `config.yaml`. No interview, no specs — pair it with `add-feature` to grow the project feature by feature.
 
 ### 2. Grow an existing project
 
@@ -162,7 +162,7 @@ If an install has **no manifest** (e.g. one that predates manifests), `uninstall
 
 If you'd rather skip the full upfront interview and build the specs feature-by-feature, use this lighter loop:
 
-1. Invoke `init-plain-project`. It asks just for the base technology, the project kind, and whether conformance testing is enabled, then scaffolds the project skeleton: `template/base.plain` with the base `***implementation reqs***` and `***test reqs***`, a stub top-level `<project>.plain` (frontmatter only — no functional specs, no concepts), the unit-test script, an optional conformance-test script, an optional prepare-environment script, and a `config.yaml` wired to whichever scripts were generated. The project is not validated.
+1. Invoke `init-plain-project`. It asks just for the project's technology stack, the project kind, and whether conformance testing is enabled, then scaffolds the project skeleton: `template/stack.plain` with the project's `***implementation reqs***` and `***test reqs***`, a stub top-level `<project>.plain` (frontmatter only — no functional specs, no concepts), the unit-test script, an optional conformance-test script, an optional prepare-environment script, and a `config.yaml` wired to whichever scripts were generated. The project is not validated.
 2. From there, either:
    - **Converse with the agent.** Just describe the next feature in plain English; the agent will invoke `add-feature` for you and run its one-question-at-a-time loop until the feature is on disk.
    - **Invoke `add-feature` manually** whenever you want to drive the loop yourself.
@@ -242,7 +242,7 @@ On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them int
 | Skill | Description |
 |-------|-------------|
 | `forge-plain` | End-to-end QA interview that produces complete `.plain` spec files for a new project |
-| `init-plain-project` | Lightweight project initializer — scaffolds `template/base.plain` (base impl + test reqs), a stub top-level module, the testing scripts, and `config.yaml`. No functional specs, no concepts, no validation. Pair with `add-feature` to grow the project feature-by-feature. |
+| `init-plain-project` | Lightweight project initializer — scaffolds `template/stack.plain` (impl + test reqs), a stub top-level module, the testing scripts, and `config.yaml`. No functional specs, no concepts, no validation. Pair with `add-feature` to grow the project feature-by-feature. |
 | `add-feature` | Interview the user about a single feature, then write all the specs for it |
 | `regenerate` | Entry point for regeneration: detects the installed ***plain regeneration engines, asks which one to use when there is more than one, and regenerates the code from a `.plain` module. See [Regenerating code](#regenerating-code). |
 | `regenerate-module` | Internal: the pyro regeneration engine that `regenerate` runs. Hidden from slash commands; always go through `regenerate`. |

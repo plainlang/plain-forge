@@ -6,7 +6,7 @@ Two halves. First **the agent** validates every spec with `plain-healthcheck` so
 
 Find the **last module in the dependency chain** — the module that is not in any other module's `base`. If there is only one module, use it. Call this module `<module>`.
 
-- Chain `base.plain → features.plain → integrations.plain` → regeneration target is `integrations.plain`.
+- Chain `core.plain → features.plain → integrations.plain` → regeneration target is `integrations.plain`.
 - Single module `my_app.plain` → regeneration target is `my_app.plain`.
 
 ## 4b. Build the final `config.yaml` with `init-config-file`
@@ -39,7 +39,7 @@ The skill runs the full detect → fix → re-run loop itself (syntax errors, un
 
 Only after `plain-healthcheck` passes, tell the user their specs are ready and that `<module>` is the module to regenerate:
 
-- Chain `base.plain → features.plain → integrations.plain` → regenerate `integrations.plain`.
+- Chain `core.plain → features.plain → integrations.plain` → regenerate `integrations.plain`.
 - Single module `my_app.plain` → regenerate `my_app.plain`.
 
 Ask the user whether to regenerate `<module>` now; if they agree, invoke `regenerate` with `<module>.plain`.
