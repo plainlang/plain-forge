@@ -121,6 +121,8 @@ Each deprecated file is confirmed individually before it's deleted — you'll se
 
 Installs that predate the manifest (anyone who installed before this feature existed) have no manifest to read. `update` still finds them by their skill footprint: if the `forge-plain`, `add-feature`, `debug-specs`, and `load-plain-reference` skills are all present in an agent directory, it's treated as an rs-toolkit install. Such installs are refreshed without pruning (overwrite-only), and gain a manifest going forward so later updates can prune.
 
+Installs made by `plain-forge`, this package's former name, are migrated by `update` whatever their version. The files `plain-forge` wrote and rs-toolkit no longer ships (`rules/plain-forge.md`, the `check-forge-version` skill) are pruned like any other deprecated file, the manifest moves from `.plain-forge/` to `.rs-toolkit/`, and ForgeCode's `AGENTS.md` block is replaced by the current one. `uninstall` removes such an install too.
+
 #### Removing an install
 
 ```bash
