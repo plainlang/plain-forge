@@ -1,9 +1,9 @@
 ---
 name: init-plain-project
 description: >-
-  Lightweight initializer for a new ***plain project. Asks about the base
-  technology and project kind, asks whether conformance testing is enabled,
-  then scaffolds a template import module (with base implementation reqs and
+  Lightweight initializer for a new ***plain project. Asks about the project's
+  technology stack and project kind, asks whether conformance testing is enabled,
+  then scaffolds a template import module (with implementation reqs and
   test reqs), a stub top-level module, the unit testing script, and
   (optionally) the conformance and prepare-environment scripts plus a
   config.yaml. Does NOT run `plain-healthcheck`. Use when the user wants a
@@ -21,8 +21,8 @@ This skill is intentionally **minimal**. It produces a runnable project skeleton
 
 What this skill writes:
 
-- `template/base.plain` — an import module with the project's base `***implementation reqs***` and `***test reqs***`.
-- `<project>.plain` — a top-level module that imports `base`. Frontmatter only — no body sections. The user adds `***functional specs***` later, each with its test plain file.
+- `template/stack.plain` — an import module with the project's `***implementation reqs***` and `***test reqs***`.
+- `<project>.plain` — a top-level module that imports `stack`. Frontmatter only — no body sections. The user adds `***functional specs***` later, each with its test plain file.
 - `test_scripts/run_unittests_<lang>.<sh|ps1>` — always.
 - `test_scripts/run_conformance_tests_<lang>.<sh|ps1>` — only if conformance testing is enabled.
 - `test_scripts/prepare_environment_<lang>.<sh|ps1>` — only if conformance testing is enabled **and** the user opts in.
@@ -41,7 +41,7 @@ What this skill does **not** do:
 Use **AskUserQuestion** for one tight batch covering:
 
 - **Project name** — used as the top module filename and as `:AppName:` later. Free-form.
-- **Base technology** — programming language and primary framework (e.g. Python + FastAPI, Node.js + Express, Go + net/http, Java + Spring Boot). Offer the most common stacks plus free-form.
+- **Technology stack** — programming language and primary framework (e.g. Python + FastAPI, Node.js + Express, Go + net/http, Java + Spring Boot). Offer the most common stacks plus free-form.
 - **Project kind** — CLI tool, web app, REST API / backend service, library, desktop app, mobile app, other. Offer the common kinds plus free-form.
 
 Follow up with a free-form prompt for anything the options didn't cover (e.g. specific Python version, monorepo layout).
@@ -54,25 +54,25 @@ Use **AskUserQuestion** for one tight batch covering:
 - **Conformance testing** — enabled or not. If the user is unsure, briefly explain it adds a `run_conformance_tests` script and, for every functionality added later, a test plain file with conformance scenarios.
 - **Prepare-environment script** — only ask this if conformance testing was enabled in the previous question. Generate one or skip. Recommend "yes" when dependencies need installing (most stacks); recommend "skip" when there is genuinely nothing to set up. If conformance testing is disabled, skip this question entirely and do not generate a prepare-environment script.
 
-### 3. Author `template/base.plain`
+### 3. Author `template/stack.plain`
 
 Create the import module with `create-import-module`. It must contain:
 
-- `***implementation reqs***` — the base stack as requirements **and everything about `:UnitTests:`**:
+- `***implementation reqs***` — the project's stack as requirements **and everything about `:UnitTests:`**:
   - Programming language and version.
   - Primary framework (if any).
   - Dependency / package manager.
   - Project kind as a constraint (e.g. ":Implementation: should be a REST API service.").
   - `:UnitTests:` framework (pytest / Jest / JUnit / Go's `testing` / …) and the command used to run them — phrased in terms of `:UnitTests:` so the partition is explicit.
   - Anything else the user added in the free-form catch-all.
-- `***test reqs***` — the base **conformance**-testing rules (only added if conformance testing is enabled):
+- `***test reqs***` — the project's **conformance**-testing rules (only added if conformance testing is enabled):
   - ":ConformanceTests: must be implemented and executed - do not skip tests."
   - The `:ConformanceTests:` framework and the command used to run them.
   - **Do NOT** put unit-test framework / command here — that lives in `***implementation reqs***` above.
 
-Do **not** add a `***definitions***` section to `template/base.plain`. This skill does not author any concepts. Use only the predefined concepts (`:Implementation:`, `:ConformanceTests:`) in the reqs — no project-specific concepts like `:AppName:` or `:App:`. Do not declare `required_concepts` either.
+Do **not** add a `***definitions***` section to `template/stack.plain`. This skill does not author any concepts. Use only the predefined concepts (`:Implementation:`, `:ConformanceTests:`) in the reqs — no project-specific concepts like `:AppName:` or `:App:`. Do not declare `required_concepts` either.
 
-Do **not** add `***functional specs***` to `template/base.plain` — it is an import module.
+Do **not** add `***functional specs***` to `template/stack.plain` — it is an import module.
 
 ### 4. Author the top module `<project>.plain`
 
@@ -81,7 +81,7 @@ Create it at the repo root with frontmatter:
 ```yaml
 ---
 imports:
-  - base
+  - stack
 description: <one-line project description>
 ---
 ```
@@ -118,7 +118,7 @@ Do **not** invoke `init-config-file` or `plain-healthcheck` here — keeping thi
 
 Tell the user what was created and what's next:
 
-- Files written: `template/base.plain`, `<project>.plain`, the test scripts, `config.yaml`.
+- Files written: `template/stack.plain`, `<project>.plain`, the test scripts, `config.yaml`.
 - Suggested next steps: add concepts with `add-concept`, add functional specs with `add-functional-spec` or `add-functional-specs` (each new functionality gets its test plain file when conformance testing is enabled; an empty `***conformance tests***` section holds the comment `> add conformance test scenarios here`), or jump straight into `add-feature`.
 - Mention that the project has not been validated — they can run `plain-healthcheck` when they want validation.
 
