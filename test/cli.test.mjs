@@ -160,7 +160,7 @@ describe("skills that use load-plain-reference", () => {
   const skillsDir = path.join(repoRoot, "forge", "skills");
   const users = fs
     .readdirSync(skillsDir)
-    .filter((s) => !["load-plain-reference", "check-forge-version"].includes(s))
+    .filter((s) => !["load-plain-reference", "check-rs-toolkit-version"].includes(s))
     .filter((s) => {
       const p = path.join(skillsDir, s, "SKILL.md");
       return fs.existsSync(p) && fs.readFileSync(p, "utf8").includes("load-plain-reference");
