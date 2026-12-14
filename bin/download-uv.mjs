@@ -26,7 +26,7 @@ async function main(url, binDir) {
   const actual = crypto.createHash("sha256").update(archive).digest("hex");
   if (expected !== actual) throw new Error(`checksum mismatch for ${url}`);
 
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "plain-forge-uv-"));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "rs-toolkit-uv-"));
   try {
     fs.writeFileSync(path.join(tmp, "uv.tar.gz"), archive);
     const tar = spawnSync("tar", ["-xzf", "uv.tar.gz"], { cwd: tmp, stdio: "inherit" });

@@ -1,18 +1,18 @@
 {
-  "name": "plain-forge",
+  "name": "@plainlang/rs-toolkit",
   "version": "1.0.19",
-  "description": "Conversational spec-writing tool for ***plain specification language",
+  "description": "regenerative software toolkit: conversational spec-writing tool for ***plain specification language",
   "type": "module",
   "engines": {
     "node": ">=22"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/plainlang/plain-forge.git"
+    "url": "git+https://github.com/plainlang/rs-toolkit.git"
   },
-  "homepage": "https://github.com/plainlang/plain-forge",
+  "homepage": "https://github.com/plainlang/rs-toolkit",
   "bugs": {
-    "url": "https://github.com/plainlang/plain-forge/issues"
+    "url": "https://github.com/plainlang/rs-toolkit/issues"
   },
   "license": "MIT",
   "keywords": [
@@ -23,7 +23,7 @@
     "ai"
   ],
   "bin": {
-    "plain-forge": "bin/cli.mjs"
+    "rs-toolkit": "bin/cli.mjs"
   },
   "files": [
     "bin/cli.mjs",

@@ -11,7 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const pkgRoot = path.resolve(path.dirname(__filename), "..");
 const forgeDir = path.join(pkgRoot, "forge");
 
-// Agent name → the project-scope content directory plain-forge writes into.
+// Agent name → the project-scope content directory rs-toolkit writes into.
 // These are the directories each tool actually loads skills from (verified
 // against the 2026 docs), NOT necessarily a dir named after the tool:
 //   - Codex reads skills from .agents/skills (never .codex/skills); .codex is
@@ -33,14 +33,14 @@ const AGENTS = {
 };
 const SCOPES = ["project", "global"];
 
-// Subfolders plain-forge writes under an agent directory.
+// Subfolders rs-toolkit writes under an agent directory.
 const CONTENT_DIRS = ["skills", "rules", "docs"];
 // Manifest recording exactly which files this package installed, so `update`
 // can prune our own stale files without touching user or third-party content.
-const MANIFEST_REL = path.join(".plain-forge", "manifest.json");
-// Flagship skills every plain-forge install ships. Used to recognize legacy
+const MANIFEST_REL = path.join(".rs-toolkit", "manifest.json");
+// Flagship skills every rs-toolkit install ships. Used to recognize legacy
 // installs that predate the manifest: if all of these skill directories are
-// present, plain-forge is installed even without a manifest.
+// present, rs-toolkit is installed even without a manifest.
 const FORGE_SIGNATURE_SKILLS = [
   "forge-plain",
   "add-feature",
@@ -48,7 +48,7 @@ const FORGE_SIGNATURE_SKILLS = [
   "load-plain-reference",
 ];
 
-// True when baseDir looks like a plain-forge install by its skill footprint
+// True when baseDir looks like an rs-toolkit install by its skill footprint
 // alone (the manifest-less fallback). Requires every flagship skill so an
 // unrelated agent dir with one similarly-named skill is not misdetected.
 function hasForgeSignature(baseDir) {
@@ -57,12 +57,12 @@ function hasForgeSignature(baseDir) {
   );
 }
 
-const BANNER = `██████╗ ██╗      █████╗ ██╗███╗   ██╗      ███████╗ ██████╗ ██████╗  ██████╗ ███████╗
-██╔══██╗██║     ██╔══██╗██║████╗  ██║      ██╔════╝██╔═══██╗██╔══██╗██╔════╝ ██╔════╝
-██████╔╝██║     ███████║██║██╔██╗ ██║█████╗█████╗  ██║   ██║██████╔╝██║  ███╗█████╗
-██╔═══╝ ██║     ██╔══██║██║██║╚██╗██║╚════╝██╔══╝  ██║   ██║██╔══██╗██║   ██║██╔══╝
-██║     ███████╗██║  ██║██║██║ ╚████║      ██║     ╚██████╔╝██║  ██║╚██████╔╝███████╗
-╚═╝     ╚══════╝╚═╝  ╚═╝╚═╝╚═╝  ╚═══╝      ╚═╝      ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚══════╝
+const BANNER = `██████╗ ███████╗   ████████╗ ██████╗  ██████╗ ██╗     ██╗  ██╗██╗████████╗
+██╔══██╗██╔════╝   ╚══██╔══╝██╔═══██╗██╔═══██╗██║     ██║ ██╔╝██║╚══██╔══╝
+██████╔╝███████╗█████╗██║   ██║   ██║██║   ██║██║     █████╔╝ ██║   ██║
+██╔══██╗╚════██║╚════╝██║   ██║   ██║██║   ██║██║     ██╔═██╗ ██║   ██║
+██║  ██║███████║      ██║   ╚██████╔╝╚██████╔╝███████╗██║  ██╗██║   ██║
+╚═╝  ╚═╝╚══════╝      ╚═╝    ╚═════╝  ╚═════╝ ╚══════╝╚═╝  ╚═╝╚═╝   ╚═╝
 `;
 
 const TAGLINE = "turn ideas into ***plain specs.";
@@ -108,12 +108,12 @@ function printBanner() {
 }
 
 function usage() {
-  console.log(`Usage: plain-forge <command> [options]
+  console.log(`Usage: rs-toolkit <command> [options]
 
 Commands:
-  install     Install plain-forge into an agent directory
-  update      Refresh every existing plain-forge install in cwd and $HOME
-  uninstall   Remove a plain-forge install using its manifest
+  install     Install rs-toolkit into an agent directory
+  update      Refresh every existing rs-toolkit install in cwd and $HOME
+  uninstall   Remove an rs-toolkit install using its manifest
 
 Install options:
   --agent <claude|codex|copilot|forgecode|opencode|universal>
@@ -134,19 +134,19 @@ Uninstall options:
   --scope <project|global>                     Where to look (default: project)
 
 Examples:
-  plain-forge install --agent claude --scope project
-  plain-forge install --agent universal --scope global
-  plain-forge update
-  plain-forge update --yes
-  plain-forge uninstall
-  plain-forge uninstall --agent claude --scope global
+  rs-toolkit install --agent claude --scope project
+  rs-toolkit install --agent universal --scope global
+  rs-toolkit update
+  rs-toolkit update --yes
+  rs-toolkit uninstall
+  rs-toolkit uninstall --agent claude --scope global
 
-"install" fails if plain-forge is already installed at the target — use
+"install" fails if rs-toolkit is already installed at the target — use
 "update" to refresh it. Missing install flags are prompted interactively.
 "install" also installs plain-parser, which the healthcheck uses to validate
 .plain files, with uv (installing uv first if it is missing); "install" and
 "update" upgrade a plain-parser older than 0.2.0.
-"update" auto-detects installs and prunes only files plain-forge wrote
+"update" auto-detects installs and prunes only files rs-toolkit wrote
 (confirming each removal), leaving your own and third-party skills untouched.
 "uninstall" deletes exactly the files recorded in the install manifest, then
 the manifest itself; an install with no manifest is reported and left in place.`);
@@ -476,7 +476,7 @@ function reportOpencodeMerge(result) {
 function reportOpencodeUnmerge(result) {
   switch (result.status) {
     case "removed":
-      console.log(`  opencode.json: removed (was only plain-forge's rules wiring)`);
+      console.log(`  opencode.json: removed (was only rs-toolkit's rules wiring)`);
       break;
     case "updated":
       console.log(`  opencode.json: removed rules glob, kept your other config`);
@@ -497,8 +497,8 @@ function reportOpencodeUnmerge(result) {
 // dir when touching .plain files. The block is fenced by markers so it can be
 // refreshed or removed idempotently without disturbing the user's own content.
 
-const AGENTS_MD_BEGIN = "<!-- BEGIN plain-forge (managed) -->";
-const AGENTS_MD_END = "<!-- END plain-forge (managed) -->";
+const AGENTS_MD_BEGIN = "<!-- BEGIN rs-toolkit (managed) -->";
+const AGENTS_MD_END = "<!-- END rs-toolkit (managed) -->";
 
 // Agents whose rules are delivered through AGENTS.md rather than a natively
 // auto-loaded rules/ dir (claude) or a config glob (opencode).
@@ -530,12 +530,12 @@ function agentsMdRulesGlob(agent, scope) {
 function agentsMdBlock(glob) {
   return [
     AGENTS_MD_BEGIN,
-    "## ***plain authoring rules (plain-forge)",
+    "## ***plain authoring rules (rs-toolkit)",
     "",
     "When creating or editing `.plain` specification files, first read and follow",
     `every rule file matching \`${glob}\`. They route to the \`load-plain-reference\``,
     "skill, which loads the ***plain authoring rules for the task; they are installed",
-    "and maintained by plain-forge.",
+    "and maintained by rs-toolkit.",
     AGENTS_MD_END,
   ].join("\n");
 }
@@ -615,7 +615,7 @@ function reportAgentsMdMerge(result) {
 function reportAgentsMdUnmerge(result) {
   switch (result.status) {
     case "removed":
-      console.log(`  AGENTS.md: removed (was only plain-forge's rules block)`);
+      console.log(`  AGENTS.md: removed (was only rs-toolkit's rules block)`);
       break;
     case "updated":
       console.log(`  AGENTS.md: removed rules block, kept your other content`);
@@ -692,7 +692,7 @@ function writeManifest(baseDir, files, agent) {
   // Multiple agents resolve to the same .agents dir, so the manifest preserves
   // the selected label for detection, updates, and uninstall output.
   const manifest = {
-    name: "plain-forge",
+    name: "rs-toolkit",
     version: readPkgVersion(),
     ...(agent ? { agent } : {}),
     files: files.map(toPosix).sort(),
@@ -716,7 +716,7 @@ function removeEmptyDirsUpward(dir, stopAt) {
 }
 
 // Files present in the prior manifest but absent from the fresh copy, that
-// still exist on disk. Only paths plain-forge itself recorded are ever
+// still exist on disk. Only paths rs-toolkit itself recorded are ever
 // considered — user/third-party files are never in the manifest.
 function collectPruneCandidates(baseDir, oldFiles, newFiles) {
   const keep = new Set(newFiles.map(toPosix));
@@ -739,7 +739,7 @@ function deleteForgeFile(baseDir, rel) {
   }
 }
 
-// Find every plain-forge install in cwd and $HOME. An install is recognized by
+// Find every rs-toolkit install in cwd and $HOME. An install is recognized by
 // its manifest, or — for installs predating the manifest — by the presence of
 // the flagship skill.
 function detectInstalls() {
@@ -790,8 +790,8 @@ async function cmdInstall(args) {
   const alreadyInstalled =
     readManifest(baseDir) !== null || hasForgeSignature(baseDir);
   if (alreadyInstalled) {
-    console.error(`plain-forge is already installed in ${baseDir}.`);
-    console.error(`run "plain-forge update" to refresh it.`);
+    console.error(`rs-toolkit is already installed in ${baseDir}.`);
+    console.error(`run "rs-toolkit update" to refresh it.`);
     process.exit(1);
   }
 
@@ -814,9 +814,9 @@ async function cmdUpdate(args) {
   const installs = detectInstalls();
   if (installs.length === 0) {
     console.log(
-      "no existing plain-forge installations found in this folder or your home directory.",
+      "no existing rs-toolkit installations found in this folder or your home directory.",
     );
-    console.log(`run "plain-forge install" to set one up.`);
+    console.log(`run "rs-toolkit install" to set one up.`);
     return;
   }
 
@@ -860,7 +860,7 @@ async function cmdUpdate(args) {
       let pruned = 0;
       for (const rel of candidates) {
         console.log(
-          `  The file corresponds to a plain-forge file that has been deprecated or removed:`,
+          `  The file corresponds to an rs-toolkit file that has been deprecated or removed:`,
         );
         console.log(`    ${rel}`);
         const remove = args.yes
@@ -886,7 +886,7 @@ async function cmdUpdate(args) {
 
   if (updated === 0) {
     console.log(
-      `you are already using the up-to-date plain-forge (v${version}).`,
+      `you are already using the up-to-date rs-toolkit (v${version}).`,
     );
   } else {
     console.log(`updated ${updated} installation(s) to v${version}.`);
@@ -931,7 +931,7 @@ async function cmdUninstall(args) {
 
     const manifest = readManifest(baseDir);
     const legacy = !manifest && hasForgeSignature(baseDir);
-    if (!manifest && !legacy) continue; // not a plain-forge install
+    if (!manifest && !legacy) continue; // not an rs-toolkit install
     found++;
 
     // No manifest → we have no record of which files are ours, so deleting
@@ -943,7 +943,7 @@ async function cmdUninstall(args) {
       console.error(
         `  the install manifest (${MANIFEST_REL}) is missing, so automatic deletion is not supported.`,
       );
-      console.error(`  please remove plain-forge's files manually from:`);
+      console.error(`  please remove rs-toolkit's files manually from:`);
       for (const dir of CONTENT_DIRS) {
         const p = path.join(baseDir, dir);
         if (fs.existsSync(p)) console.error(`    ${p}`);
@@ -973,7 +973,7 @@ async function cmdUninstall(args) {
     // itself be pruned.
     unwireRules(manifest.agent ?? agent, scope);
 
-    // Prune the now-empty .plain-forge directory and the agent directory if
+    // Prune the now-empty .rs-toolkit directory and the agent directory if
     // nothing else remains in it.
     removeEmptyDirsUpward(
       path.join(baseDir, path.dirname(MANIFEST_REL)),
@@ -987,7 +987,7 @@ async function cmdUninstall(args) {
   }
 
   if (found === 0) {
-    console.log(`no plain-forge installation found in ${root} (scope: ${scope}).`);
+    console.log(`no rs-toolkit installation found in ${root} (scope: ${scope}).`);
     return;
   }
   if (removed > 0) {
@@ -1019,7 +1019,7 @@ function printNextSteps(agent) {
   );
   console.log();
   console.log(
-    `usage guide: ${link("https://github.com/plainlang/plain-forge#usage")}`,
+    `usage guide: ${link("https://github.com/plainlang/rs-toolkit#usage")}`,
   );
   console.log();
 }

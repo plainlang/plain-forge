@@ -49,7 +49,7 @@ function write(file, contents = "x") {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, contents);
 }
-// Plant a manifest-less plain-forge install: all flagship skill dirs present.
+// Plant a manifest-less rs-toolkit install: all flagship skill dirs present.
 function plantLegacySignature(baseDir) {
   for (const skill of FORGE_SIGNATURE_SKILLS) {
     write(path.join(baseDir, "skills", skill, "SKILL.md"), "legacy");
@@ -58,7 +58,7 @@ function plantLegacySignature(baseDir) {
 // Rewrite an existing manifest's version (and optionally append files) to
 // simulate an older install that `update` should refresh.
 function ageManifest(baseDir, version, extraFiles = []) {
-  const p = path.join(baseDir, ".plain-forge", "manifest.json");
+  const p = path.join(baseDir, ".rs-toolkit", "manifest.json");
   const m = JSON.parse(fs.readFileSync(p, "utf8"));
   m.version = version;
   m.files = [...m.files, ...extraFiles];
@@ -180,8 +180,8 @@ describe("forge/rules pointer", () => {
   // stay a small pointer rather than grow into the rule set itself.
   test("ships only a small, .plain-scoped pointer to load-plain-reference", () => {
     const rulesDir = path.join(repoRoot, "forge", "rules");
-    assert.deepEqual(fs.readdirSync(rulesDir), ["plain-forge.md"]);
-    const pointer = fs.readFileSync(path.join(rulesDir, "plain-forge.md"), "utf8");
+    assert.deepEqual(fs.readdirSync(rulesDir), ["rs-toolkit.md"]);
+    const pointer = fs.readFileSync(path.join(rulesDir, "rs-toolkit.md"), "utf8");
     assert.ok(pointer.length < 1000);
     assert.match(pointer, /^---\n[\s\S]*?\npaths:\n {2}- "\*\*\/\*\.plain"\n[\s\S]*?---\n/);
     assert.match(pointer, /`load-plain-reference`/);
@@ -250,7 +250,7 @@ describe("manifest read/write", () => {
     const base = mkTmp();
     writeManifest(base, ["skills/b.md", "rules/a.md", "skills/a.md"]);
     const m = readManifest(base);
-    assert.equal(m.name, "plain-forge");
+    assert.equal(m.name, "rs-toolkit");
     assert.match(m.version, /\d+\.\d+\.\d+/);
     assert.deepEqual(m.files, ["rules/a.md", "skills/a.md", "skills/b.md"]);
   });
@@ -258,7 +258,7 @@ describe("manifest read/write", () => {
   test("returns null when absent or malformed", () => {
     const base = mkTmp();
     assert.equal(readManifest(base), null);
-    write(path.join(base, ".plain-forge", "manifest.json"), "{ not json");
+    write(path.join(base, ".rs-toolkit", "manifest.json"), "{ not json");
     assert.equal(readManifest(base), null);
   });
 });
@@ -508,8 +508,8 @@ describe("AGENTS.md merge/unmerge (forgecode)", () => {
     const res = mergeAgentsMd("forgecode", "project");
     assert.equal(res.status, "created");
     const md = fs.readFileSync(agentsMdPath("forgecode", "project"), "utf8");
-    assert.match(md, /BEGIN plain-forge/);
-    assert.match(md, /END plain-forge/);
+    assert.match(md, /BEGIN rs-toolkit/);
+    assert.match(md, /END rs-toolkit/);
     assert.match(md, /\.forge\/rules\/\*\.md/);
   });
 
@@ -522,7 +522,7 @@ describe("AGENTS.md merge/unmerge (forgecode)", () => {
     const md = fs.readFileSync(p, "utf8");
     assert.match(md, /# My project/);
     assert.match(md, /Build with `make`/);
-    assert.match(md, /BEGIN plain-forge/);
+    assert.match(md, /BEGIN rs-toolkit/);
   });
 
   test("merge is idempotent — second merge reports present, single block", () => {
@@ -531,7 +531,7 @@ describe("AGENTS.md merge/unmerge (forgecode)", () => {
     const res = mergeAgentsMd("forgecode", "project");
     assert.equal(res.status, "present");
     const md = fs.readFileSync(agentsMdPath("forgecode", "project"), "utf8");
-    assert.equal(md.match(/BEGIN plain-forge/g).length, 1, "no duplicate blocks");
+    assert.equal(md.match(/BEGIN rs-toolkit/g).length, 1, "no duplicate blocks");
   });
 
   test("unmerge deletes an AGENTS.md that was only our block", () => {
@@ -551,7 +551,7 @@ describe("AGENTS.md merge/unmerge (forgecode)", () => {
     assert.equal(res.status, "updated");
     const md = fs.readFileSync(p, "utf8");
     assert.match(md, /# My project/);
-    assert.doesNotMatch(md, /plain-forge/);
+    assert.doesNotMatch(md, /rs-toolkit/i);
   });
 });
 
@@ -578,7 +578,7 @@ describe("detectInstalls", () => {
     writeManifest(path.join(project, ".claude"), ["skills/x.md"]);
     // home/forge → ForgeCode global legacy (all flagship skills, no manifest)
     plantLegacySignature(path.join(home, "forge"));
-    // project/.forge → not plain-forge: one flagship skill + an unrelated one,
+    // project/.forge → not rs-toolkit: one flagship skill + an unrelated one,
     // but not the full signature → ignored
     write(path.join(project, ".forge", "skills", "forge-plain", "SKILL.md"));
     write(path.join(project, ".forge", "skills", "someone-else", "SKILL.md"));
@@ -645,7 +645,7 @@ describe("cli install (integration)", () => {
     // Claude auto-loads .claude/rules/, so only the pointer lands there; the
     // authoring rules ship inside load-plain-reference and load on demand.
     assert.deepEqual(fs.readdirSync(path.join(project, ".claude", "rules")), [
-      "plain-forge.md",
+      "rs-toolkit.md",
     ]);
     assert.ok(
       fs.existsSync(
@@ -763,7 +763,7 @@ describe("cli install (integration)", () => {
         ),
       ),
     );
-    assert.ok(fs.existsSync(path.join(base, "rules", "plain-forge.md")));
+    assert.ok(fs.existsSync(path.join(base, "rules", "rs-toolkit.md")));
     assert.equal(readManifest(base).agent, "copilot");
     assert.equal(fs.existsSync(path.join(project, "AGENTS.md")), false);
   });
@@ -773,7 +773,7 @@ describe("cli update (integration)", () => {
   test("no installs → guidance message, exit 0", () => {
     const res = runCli(["update"], { cwd: mkTmp(), home: mkTmp() });
     assert.equal(res.status, 0, res.stderr);
-    assert.match(res.stdout, /no existing plain-forge installations/);
+    assert.match(res.stdout, /no existing rs-toolkit installations/);
   });
 
   test("auto-detects an older install and refreshes it", () => {
@@ -807,7 +807,7 @@ describe("cli update (integration)", () => {
     const res = runCli(["update"], { cwd: project, home });
     assert.equal(res.status, 0, res.stderr);
     assert.match(res.stdout, /claude \(project\) is already up to date/);
-    assert.match(res.stdout, /already using the up-to-date plain-forge/);
+    assert.match(res.stdout, /already using the up-to-date rs-toolkit/);
     assert.doesNotMatch(res.stdout, /updated 1 installation\(s\)/);
   });
 
@@ -855,7 +855,7 @@ describe("cli update (integration)", () => {
 
     const res = runCli(["update", "--yes"], { cwd: project, home });
     assert.equal(res.status, 0, res.stderr);
-    assert.deepEqual(fs.readdirSync(path.join(base, "rules")), ["plain-forge.md"]);
+    assert.deepEqual(fs.readdirSync(path.join(base, "rules")), ["rs-toolkit.md"]);
     assert.ok(
       fs.existsSync(
         path.join(base, "skills", "load-plain-reference", "rules", "func-specs.md"),
@@ -930,8 +930,8 @@ describe("cli uninstall (integration)", () => {
     });
     assert.equal(res.status, 0, res.stderr);
     assert.match(res.stdout, /uninstalled claude \(project\)/);
-    // Nothing of plain-forge survives — the whole agent dir is gone since it
-    // held only plain-forge content.
+    // Nothing of rs-toolkit survives — the whole agent dir is gone since it
+    // held only rs-toolkit content.
     assert.equal(fs.existsSync(base), false, "empty agent dir is pruned");
   });
 
@@ -954,7 +954,7 @@ describe("cli uninstall (integration)", () => {
     assert.equal(
       fs.existsSync(path.join(base, "skills", "forge-plain")),
       false,
-      "plain-forge skill removed",
+      "rs-toolkit skill removed",
     );
   });
 
@@ -975,12 +975,12 @@ describe("cli uninstall (integration)", () => {
     const project = mkTmp();
     const home = mkTmp();
     const base = path.join(project, ".claude");
-    plantLegacySignature(base); // a plain-forge install with no manifest
+    plantLegacySignature(base); // an rs-toolkit install with no manifest
 
     const res = runCli(["uninstall", "--agent", "claude"], { cwd: project, home });
     assert.equal(res.status, 1, "missing manifest is a failure");
     assert.match(res.stderr, /manifest .* is missing/);
-    assert.match(res.stderr, /remove plain-forge's files manually/);
+    assert.match(res.stderr, /remove rs-toolkit's files manually/);
     assert.match(res.stderr, new RegExp(path.join(base, "skills").replace(/[.\\]/g, "\\$&")));
     // Nothing deleted.
     assert.equal(
@@ -993,6 +993,6 @@ describe("cli uninstall (integration)", () => {
   test("nothing installed → friendly message, exit 0", () => {
     const res = runCli(["uninstall"], { cwd: mkTmp(), home: mkTmp() });
     assert.equal(res.status, 0, res.stderr);
-    assert.match(res.stdout, /no plain-forge installation found/);
+    assert.match(res.stdout, /no rs-toolkit installation found/);
   });
 });
