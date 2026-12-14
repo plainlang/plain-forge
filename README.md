@@ -17,7 +17,7 @@ Pick whichever entry point matches how much upfront design you want:
 
 - **`add-feature`** — takes a feature request in plain English and runs the same one-question-at-a-time loop that `forge-plain` uses, scoped to a single feature against an existing `.plain` file.
 - **Per-section authoring skills** — `add-functional-spec`, `add-functional-specs`, `add-implementation-requirement`, `add-test-requirement`, `add-concept`, `add-test-scenarios`, `add-resource`, `add-template`. Each enforces the relevant ***plain syntax rules (concept uniqueness, complexity limits, bullet syntax, linked-resource constraints, …) so hand-authoring doesn't drift from the language. `add-test-scenarios` writes the test plain file of a functionality — by convention `tests/<module>/<func-id>.plain` — with the conformance and acceptance scenarios the regeneration engine implements, and nothing else.
-- **Module-management skills** — `create-import-module`, `create-requires-module`, `refactor-module`, `consolidate-concepts` for restructuring as the project grows.
+- **Module-management skills** — `create-import-module`, `create-module-with-base`, `refactor-module`, `consolidate-concepts` for restructuring as the project grows.
 
 ### 3. Validate and maintain
 
@@ -52,7 +52,7 @@ This prompts you to pick an agent and a scope using an arrow-key menu. You can a
 npx @plainlang/rs-toolkit install --agent claude --scope project
 ```
 
-`install` also installs [`plain-parser`](https://pypi.org/project/plain-parser/), the Python CLI that `plain-healthcheck` uses to validate `.plain` files. It installs it with [uv](https://docs.astral.sh/uv/), installing uv first if it is missing, on Linux, macOS and Windows alike. On Linux and macOS uv is downloaded by Node itself, so it also works in minimal Docker images without curl, wget or CA certificates; uv then fetches a Python for plain-parser if the host has none. uv puts plain-parser in `~/.local/bin`, which may not be on your `PATH` yet — `install` prints the `export PATH=…` line to add it. If plain-parser is already on your `PATH`, `install` checks that it is 0.2.0 or newer, the first release that reads the current syntax, and upgrades an older one with `uv tool upgrade plain-parser`; `update` does the same. Pass `--skip-plain-parser` to leave both alone.
+`install` also installs [`plain-parser`](https://pypi.org/project/plain-parser/), the Python CLI that `plain-healthcheck` uses to validate `.plain` files. It installs it with [uv](https://docs.astral.sh/uv/), installing uv first if it is missing, on Linux, macOS and Windows alike. On Linux and macOS uv is downloaded by Node itself, so it also works in minimal Docker images without curl, wget or CA certificates; uv then fetches a Python for plain-parser if the host has none. uv puts plain-parser in `~/.local/bin`, which may not be on your `PATH` yet — `install` prints the `export PATH=…` line to add it. If plain-parser is already on your `PATH`, `install` checks that it is 0.3.0 or newer, the first release that reads the current syntax, and upgrades an older one with `uv tool upgrade plain-parser`; `update` does the same. Pass `--skip-plain-parser` to leave both alone.
 
 **Agent options:**
 
@@ -150,7 +150,7 @@ If an install has **no manifest** (e.g. one that predates manifests), `uninstall
 
 1. Open your project folder and start a session in your favorite AI coding agent (Claude Code, OpenCode, Codex, …).
 2. Make sure the rs-toolkit skills are available in that session.
-3. Make sure [`plain-parser`](https://pypi.org/project/plain-parser/) is installed. `plain-healthcheck` uses it to validate `.plain` files. `npx @plainlang/rs-toolkit install` installs it for you; otherwise run `uv tool install plain-parser` or `pipx install plain-parser` (Python 3.11 or newer). Rs-toolkit needs plain-parser 0.2.0 or newer; `npx @plainlang/rs-toolkit update` upgrades an older one, or run `uv tool upgrade plain-parser`.
+3. Make sure [`plain-parser`](https://pypi.org/project/plain-parser/) is installed. `plain-healthcheck` uses it to validate `.plain` files. `npx @plainlang/rs-toolkit install` installs it for you; otherwise run `uv tool install plain-parser` or `pipx install plain-parser` (Python 3.11 or newer). Rs-toolkit needs plain-parser 0.3.0 or newer; `npx @plainlang/rs-toolkit update` upgrades an older one, or run `uv tool upgrade plain-parser`.
 
 ### Starting a new project
 
@@ -187,7 +187,7 @@ Once your `.plain` files are ready (and `plain-healthcheck` is green), regenerat
 
 #### Regenerate with pyro
 
-Rs-toolkit ships pyro, an open-source regeneration engine that runs inside your AI coding agent. `regenerate` invokes it for you. It resolves the modules the target requires or imports, regenerates them in dependency order, and writes:
+Rs-toolkit ships pyro, an open-source regeneration engine that runs inside your AI coding agent. `regenerate` invokes it for you. It resolves the target's base modules and import modules, regenerates them in dependency order, and writes:
 
 - implementation code and unit tests to `plain_module/code/`
 - conformance tests to `plain_module/tests/`
@@ -265,8 +265,8 @@ On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them int
 | Skill | Description |
 |-------|-------------|
 | `create-import-module` | Create a shared template module (definitions + reqs, no functional specs) |
-| `create-requires-module` | Create a module that depends on a previously built module |
-| `refactor-module` | Split a large module into smaller modules connected via a requires chain |
+| `create-module-with-base` | Create a module that builds on a previously built module |
+| `refactor-module` | Split a large module into smaller modules connected via a base chain |
 | `capture` | Turn an existing piece of this codebase (functionality, layer, component, or module) into ***plain specs |
 | `consolidate-concepts` | Gather scattered concept definitions into a single shared import module |
 

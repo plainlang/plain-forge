@@ -1182,3 +1182,87 @@ describe("cli uninstall (integration)", () => {
     assert.match(res.stdout, /no rs-toolkit installation found/);
   });
 });
+
+// ── Parser setup: install/update run it unless --skip-plain-parser ──
+// A fake plain-parser and a fake uv on PATH stand in for the real ones, so
+// nothing is downloaded. The fake uv records its arguments and fails the
+// upgrade, which leaves the parser outdated.
+describe("cli parser setup (integration)", { skip: process.platform === "win32" && "uses POSIX shell fakes" }, () => {
+  function fakeTools(parserVersion) {
+    const bin = mkTmp("pf-bin-");
+    const uvLog = path.join(bin, "uv.log");
+    write(
+      path.join(bin, "plain-parser"),
+      `#!/bin/sh\n[ "$1" = "--version" ] && echo "plain-parser ${parserVersion}"\nexit 0\n`,
+    );
+    write(
+      path.join(bin, "uv"),
+      `#!/bin/sh\n[ "$1" = "--help" ] && exit 0\necho "$@" >> "${uvLog}"\nexit 1\n`,
+    );
+    fs.chmodSync(path.join(bin, "plain-parser"), 0o755);
+    fs.chmodSync(path.join(bin, "uv"), 0o755);
+    return { bin, uvLog };
+  }
+
+  function runWithParser(args, { bin, cwd, home }) {
+    return spawnSync(process.execPath, [CLI, ...args], {
+      cwd,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOME: home,
+        USERPROFILE: home,
+        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+      },
+    });
+  }
+
+  const install = ["install", "--agent", "claude", "--scope", "project"];
+
+  test("install asks uv to upgrade a plain-parser older than 0.3.0", () => {
+    const { bin, uvLog } = fakeTools("0.2.0");
+    const r = runWithParser(install, { bin, cwd: mkTmp(), home: mkTmp() });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /predates 0\.3\.0/);
+    assert.equal(fs.readFileSync(uvLog, "utf8").trim(), "tool upgrade plain-parser");
+    assert.match(r.stdout, /uv tool upgrade plain-parser/);
+  });
+
+  test("install accepts plain-parser 0.3.0 as it is", () => {
+    const { bin, uvLog } = fakeTools("0.3.0");
+    const r = runWithParser(install, { bin, cwd: mkTmp(), home: mkTmp() });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /plain-parser: already installed/);
+    assert.equal(fs.existsSync(uvLog), false);
+  });
+
+  test("install --skip-plain-parser leaves an outdated plain-parser alone", () => {
+    const { bin, uvLog } = fakeTools("0.2.0");
+    const r = runWithParser([...install, "--skip-plain-parser"], { bin, cwd: mkTmp(), home: mkTmp() });
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stdout, /plain-parser:/);
+    assert.equal(fs.existsSync(uvLog), false);
+  });
+
+  test("update asks uv to upgrade a plain-parser older than 0.3.0", () => {
+    const { bin, uvLog } = fakeTools("0.2.0");
+    const project = mkTmp();
+    const home = mkTmp();
+    assert.equal(runWithParser([...install, "--skip-plain-parser"], { bin, cwd: project, home }).status, 0);
+    const r = runWithParser(["update", "--yes"], { bin, cwd: project, home });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /predates 0\.3\.0/);
+    assert.equal(fs.readFileSync(uvLog, "utf8").trim(), "tool upgrade plain-parser");
+  });
+
+  test("update --skip-plain-parser leaves an outdated plain-parser alone", () => {
+    const { bin, uvLog } = fakeTools("0.2.0");
+    const project = mkTmp();
+    const home = mkTmp();
+    assert.equal(runWithParser([...install, "--skip-plain-parser"], { bin, cwd: project, home }).status, 0);
+    const r = runWithParser(["update", "--yes", "--skip-plain-parser"], { bin, cwd: project, home });
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stdout, /plain-parser:/);
+    assert.equal(fs.existsSync(uvLog), false);
+  });
+});

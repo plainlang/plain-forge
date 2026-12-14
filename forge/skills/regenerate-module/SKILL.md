@@ -2,8 +2,8 @@
 name: regenerate-module
 description: >-
   Internal regeneration engine (pyro) behind the `regenerate` skill. Regenerates
-  working, tested code from a .plain module and the modules it requires or
-  imports, in dependency order, writing implementation code to
+  working, tested code from a .plain module, its base modules and the modules
+  it imports, in dependency order, writing implementation code to
   plain_module/code/, conformance tests to plain_module/tests/, and the target
   module's output to dist/. Never pick this skill for a user request to
   regenerate, render, build, or implement a spec: those go to `regenerate`.
@@ -43,7 +43,7 @@ Input arguments are:
 * <TargetModule> which is the filename of the module spec to regenerate from.
 
 Inputs artifacts are:
-* specs of <TargetModule> and the modules it requires or imports, including referenced files inside the specs.
+* specs of <TargetModule>, its base modules and the modules it imports, including referenced files inside the specs.
 * the test plain files of those modules, holding the test scenarios of every :plainFunctionality:.
 
 Generated artifacts are:
@@ -70,11 +70,17 @@ Generated artifacts are:
 
 ## Step 2: Prepare the :RegenerationPlan:
 
-Find and read the frontmatter of <TargetModule> and all specs that <TargetModule> requires.
+Find and read the frontmatter of <TargetModule> and of every module reached through its `base:` and `imports:` fields, following them through each module in turn. Each value is one module name or a list of names.
+
+Check every one of these modules, not only <TargetModule>, for the outdated fields `requires:` and `import:`. If any module has one, stop before writing the :RegenerationPlan:. For each such module and field, report the same text plain-parser gives:
+* when the module has only the outdated field: ``Plain syntax error: Module '<name>' uses `<old>:`, an outdated format. Rename it to `<new>:`.``
+* when it also has the new field: ``Plain syntax error: Module '<name>' declares both `<old>:` and `<new>:`. Merge the entries into `<new>:` and remove the outdated `<old>:` key.``
+
+Here `requires` is renamed to `base` and `import` to `imports`. Then tell the user to rename the fields and run regenerate again.
 
 Ensure there are no loops in the dependency graph of modules. If there are, abandon the work and describe the error (loop).
 
-Prepare the optimal order for regenerating <TargetModule> and all the required modules based on the dependency graph.
+Prepare the optimal order for regenerating <TargetModule> and all its base modules based on the dependency graph.
 
 Prepare a :RegenerationPlan: : List all the modules to be regenerated in the planned regeneration order in the example format from `<skill_folder>/references/regeneration-plan.md` and write it to :RegenerationPlan: file (overwrite if already exists).
 
@@ -107,9 +113,9 @@ Before regenerating the first module, create the folders `plain_module/code`, `p
 Load the :RegenerationPlan: and for every module follow precisely the steps:
 
 ### Step 4.1: Specs, reqs, test scenarios
-Report with a message "Step 4.1: Loading specs, collecting reqs and test scenarios for: <module> + <required-or-imported-modules>".
+Report with a message "Step 4.1: Loading specs, collecting reqs and test scenarios for: <module> + <base-and-imported-modules>".
 
-Run the command with helper script, where <specs> are the module's spec followed by the specs of its imported or required modules:
+Run the command with helper script, where <specs> are the module's spec followed by the specs of its imported and base modules:
 `<python> "<skill_folder>/scripts/plain_sections.py" --include-filename all <specs>`
 The output of this command is all the specs needed to regenerate this module. Each spec's content follows a `## <path>` heading naming its file. Regenerate only the :plainFunctionality: under the heading of <module>'s own spec: the content under the other headings is context, and the functionalities there are already regenerated.
 

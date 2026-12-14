@@ -14,9 +14,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PLAIN_PARSER = "plain-parser";
-// The oldest plain-parser that reads the current ***plain syntax: `# func-id`
-// headings, test plain files, the `tests-folder` config key.
-const MIN_PLAIN_PARSER = "0.2.0";
+// The oldest plain-parser that reads the current ***plain syntax: the `base:`
+// and `imports:` frontmatter fields. It is also the first with `--version`.
+const MIN_PLAIN_PARSER = "0.3.0";
 
 const DOWNLOAD_UV = path.join(path.dirname(fileURLToPath(import.meta.url)), "download-uv.mjs");
 const UV_RELEASES = "https://github.com/astral-sh/uv/releases/latest/download";
@@ -93,11 +93,27 @@ function isOnPath(cmd, run) {
   return !r.error && r.status === 0;
 }
 
-// Whether the installed plain-parser reads the current ***plain syntax. It has
-// no --version; the `--tests-folder` option of `check` arrived with 0.2.0.
-function readsCurrentSyntax(run) {
-  const r = run(PLAIN_PARSER, ["check", "--help"]);
-  return !r.error && r.status === 0 && r.stdout.includes("--tests-folder");
+// Whether `version` is `min` or newer, comparing the leading X.Y.Z numerically.
+// A string without one (no version, "unknown") is never new enough.
+function isAtLeast(version, min) {
+  const parse = (v) => /^(\d+)\.(\d+)\.(\d+)/.exec(v)?.slice(1).map(Number);
+  const have = parse(version);
+  const need = parse(min);
+  if (!have) return false;
+  for (let i = 0; i < 3; i++) {
+    if (have[i] !== need[i]) return have[i] > need[i];
+  }
+  return true;
+}
+
+// Whether the installed plain-parser reads the current ***plain syntax.
+// `--version` prints "plain-parser <version>". Older releases have no
+// `--version` and print nothing on stdout. `exe` is the command to run: the
+// bare name for the one on PATH, or a full path for one that is not.
+function readsCurrentSyntax(run, exe = PLAIN_PARSER) {
+  const r = run(exe, ["--version"]);
+  if (r.error || r.status !== 0) return false;
+  return isAtLeast(r.stdout.trim().split(/\s+/).pop() ?? "", MIN_PLAIN_PARSER);
 }
 
 // Where the uv installer puts uv. A fresh install is not on this process's
@@ -170,10 +186,25 @@ function ensurePlainParser({
     }
   }
 
-  // Installed by an earlier run, but its bin dir is not on PATH.
+  // Installed by an earlier run, but its bin dir is not on PATH. Check its
+  // version by full path and upgrade an old one before pointing at PATH.
   const binDir = run(uv, ["tool", "dir", "--bin"]).stdout.trim();
   const exe = platform === "win32" ? `${PLAIN_PARSER}.exe` : PLAIN_PARSER;
-  if (binDir && exists(path.join(binDir, exe))) return warnOffPath(log, binDir, platform);
+  const offPath = binDir ? path.join(binDir, exe) : "";
+  if (offPath && exists(offPath)) {
+    if (!readsCurrentSyntax(run, offPath)) {
+      log(`  plain-parser: the installed one predates ${MIN_PLAIN_PARSER}; rs-toolkit needs ${MIN_PLAIN_PARSER} or newer`);
+      const r = run(uv, ["tool", "upgrade", PLAIN_PARSER], { inherit: true });
+      if (r.error || r.status !== 0 || !readsCurrentSyntax(run, offPath)) {
+        log(`  upgrade it yourself with:`);
+        log(`    uv tool upgrade ${PLAIN_PARSER}`);
+        warnOffPath(log, binDir, platform);
+        return { status: "outdated" };
+      }
+      log(`  plain-parser: upgraded`);
+    }
+    return warnOffPath(log, binDir, platform);
+  }
 
   log(`  plain-parser: not found — installing it with uv`);
   // uv downloads a suitable Python (3.11+) itself when the host has none.
@@ -209,4 +240,4 @@ function upgradePlainParser({ platform, env, home, run, exists, log }) {
   return { status: "outdated" };
 }
 
-export { ensurePlainParser, uvInstallers, uvCandidates };
+export { ensurePlainParser, isAtLeast, uvInstallers, uvCandidates };
