@@ -1,14 +1,10 @@
-<p align="center">
-  <img src="assets/plain-forge.png" alt="plain-forge" width="600" />
-</p>
+# rs-toolkit
 
-# plain-forge
+Rs-toolkit (regenerative software toolkit) is a toolkit for working with [∗∗∗plain](https://plainlang.org) projects from inside your AI coding agent of choice — Claude Code, Codex, ForgeCode, OpenCode, and any other agent that reads from a standard skills directory. Rs-toolkit ships skills, rules, and docs that turn a conversation into complete `.plain` spec files, then keeps maintaining them across the lifetime of the project. Production-ready code is then regenerated from the specs by a ***plain regeneration engine.
 
-A toolkit for working with [∗∗∗plain](https://plainlang.org) projects from inside your AI coding agent of choice — Claude Code, Codex, ForgeCode, OpenCode, and any other agent that reads from a standard skills directory. plain-forge ships skills, rules, and docs that turn a conversation into complete `.plain` spec files, then keeps maintaining them across the lifetime of the project. Production-ready code is then regenerated from the specs by a ***plain regeneration engine.
+## What rs-toolkit does
 
-## What plain-forge does
-
-plain-forge is organized around four kinds of work, each with its own entry-point skill (and a long tail of supporting skills behind it).
+Rs-toolkit is organized around four kinds of work, each with its own entry-point skill (and a long tail of supporting skills behind it).
 
 ### 1. Bootstrap a new project
 
@@ -40,20 +36,20 @@ Each skill operates on the same one-question-at-a-time, write-immediately, refin
 
 ## Getting Started
 
-plain-forge ships as a set of skills, rules, and docs that plug into your AI coding tool of choice. Install it once, then invoke `forge-plain` (or `add-feature` to add a feature to an existing ***plain project) from any project.
+Rs-toolkit ships as a set of skills, rules, and docs that plug into your AI coding tool of choice. Install it once, then invoke `forge-plain` (or `add-feature` to add a feature to an existing ***plain project) from any project.
 
-### Install with `npx plain-forge install`
+### Install with `npx @plainlang/rs-toolkit install`
 
-The one and only way to install plain-forge. It works for every supported runtime and ships **all** plain-forge content (skills, rules, **and** docs).
+The one and only way to install rs-toolkit. It works for every supported runtime and ships **all** rs-toolkit content (skills, rules, **and** docs).
 
 ```bash
-npx plain-forge install
+npx @plainlang/rs-toolkit install
 ```
 
 This prompts you to pick an agent and a scope using an arrow-key menu. You can also pass both flags non-interactively:
 
 ```bash
-npx plain-forge install --agent claude --scope project
+npx @plainlang/rs-toolkit install --agent claude --scope project
 ```
 
 `install` also installs [`plain-parser`](https://pypi.org/project/plain-parser/), the Python CLI that `plain-healthcheck` uses to validate `.plain` files. It installs it with [uv](https://docs.astral.sh/uv/), installing uv first if it is missing, on Linux, macOS and Windows alike. On Linux and macOS uv is downloaded by Node itself, so it also works in minimal Docker images without curl, wget or CA certificates; uv then fetches a Python for plain-parser if the host has none. uv puts plain-parser in `~/.local/bin`, which may not be on your `PATH` yet — `install` prints the `export PATH=…` line to add it. If plain-parser is already on your `PATH`, `install` checks that it is 0.2.0 or newer, the first release that reads the current syntax, and upgrades an older one with `uv tool upgrade plain-parser`; `update` does the same. Pass `--skip-plain-parser` to leave both alone.
@@ -78,8 +74,8 @@ npx plain-forge install --agent claude --scope project
 
 | `--scope` | Installs into | Use when |
 |-----------|---------------|----------|
-| `project` | the agent's project dir in the current working directory | You want plain-forge in just this project |
-| `global` | the agent's user-level dir in your home directory | You want plain-forge available in every project on the machine |
+| `project` | the agent's project dir in the current working directory | You want rs-toolkit in just this project |
+| `global` | the agent's user-level dir in your home directory | You want rs-toolkit available in every project on the machine |
 
 (See the per-agent table above for the exact project/global directory each agent uses — a few diverge from the plain `~/<dir>` pattern, e.g. OpenCode global is `~/.config/opencode/` and ForgeCode global is `~/forge/`.)
 
@@ -87,8 +83,8 @@ Each install writes three subfolders under the chosen directory:
 
 ```
 <agent-dir>/
-  skills/    # every plain-forge skill; the spec-writing rules ship in skills/load-plain-reference/rules/
-  rules/     # plain-forge.md, a short pointer to load-plain-reference (see "How the rules get applied" below)
+  skills/    # every rs-toolkit skill; the spec-writing rules ship in skills/load-plain-reference/rules/
+  rules/     # rs-toolkit.md, a short pointer to load-plain-reference (see "How the rules get applied" below)
   docs/      # shared reference docs
 ```
 
@@ -97,46 +93,46 @@ Each install writes three subfolders under the chosen directory:
 The `skills/` are discovered natively by every supported agent. The spec-writing rules ship inside the
 `load-plain-reference` skill, which loads only the rules relevant to the current task and skips rules
 already present in context — so a session pays for the rules its task needs, not for the whole rule
-set. The installed `rules/` dir holds only `plain-forge.md`, a short pointer telling the agent to
+set. The installed `rules/` dir holds only `rs-toolkit.md`, a short pointer telling the agent to
 invoke `load-plain-reference` when it works on `.plain` files. Each agent picks that pointer up as
 follows:
 
 | Agent | How rules are applied |
 |-------|-----------------------|
 | **Claude Code** | Native — Claude Code auto-loads `.claude/rules/*.md`. The pointer carries `paths: "**/*.plain"` frontmatter, so it loads only once Claude reads or edits a `.plain` file. No extra wiring. |
-| **OpenCode** | OpenCode doesn't auto-load a `rules/` dir; it reads globs from the `instructions` array in `opencode.json`. plain-forge **merges** a rules glob there — `.opencode/rules/*.md` (project, written to `./opencode.json`) or the absolute `~/.config/opencode/rules/*.md` (global, written to `~/.config/opencode/opencode.json`; absolute because OpenCode doesn't expand `~`). |
-| **ForgeCode** | plain-forge also appends a fenced managed pointer block to `AGENTS.md`: repo-root `./AGENTS.md` for project installs or `~/forge/AGENTS.md` globally. |
+| **OpenCode** | OpenCode doesn't auto-load a `rules/` dir; it reads globs from the `instructions` array in `opencode.json`. Rs-toolkit **merges** a rules glob there — `.opencode/rules/*.md` (project, written to `./opencode.json`) or the absolute `~/.config/opencode/rules/*.md` (global, written to `~/.config/opencode/opencode.json`; absolute because OpenCode doesn't expand `~`). |
+| **ForgeCode** | Rs-toolkit also appends a fenced managed pointer block to `AGENTS.md`: repo-root `./AGENTS.md` for project installs or `~/forge/AGENTS.md` globally. |
 | **Codex / GitHub Copilot / Universal** | No extra instruction file is generated. Their discovered `load-plain-reference` skill loads applicable files from `.agents/skills/load-plain-reference/rules/` when needed. |
 
-When plain-forge touches `opencode.json` or ForgeCode's `AGENTS.md`, it merges into existing content
-and leaves unrelated configuration intact. `uninstall` removes only plain-forge's glob or block.
+When rs-toolkit touches `opencode.json` or ForgeCode's `AGENTS.md`, it merges into existing content
+and leaves unrelated configuration intact. `uninstall` removes only rs-toolkit's glob or block.
 
-`install` refuses to run if plain-forge is already present at the target directory — it prints a message pointing you at `update` and exits non-zero. Use `update` (below) to refresh an existing install.
+`install` refuses to run if rs-toolkit is already present at the target directory — it prints a message pointing you at `update` and exits non-zero. Use `update` (below) to refresh an existing install.
 
 #### Updating an existing install
 
 ```bash
-npx plain-forge@latest update
+npx @plainlang/rs-toolkit@latest update
 ```
 
-`update` auto-detects every plain-forge install in the current folder and in your home directory (across all agent layouts) and refreshes each one in place — no agent/scope prompts. For each install it compares the version recorded in the manifest against the version you're running: if the package version did not increase, it leaves that install untouched and tells you it's already up to date. Unlike `install`, it also **prunes** files that were removed from the package (e.g. a deleted skill) by consulting a manifest (`<agent-dir>/.plain-forge/manifest.json`) that records exactly which files plain-forge wrote. Your own skills and any third-party skills sharing the same directory are never in that manifest, so they are never touched.
+`update` auto-detects every rs-toolkit install in the current folder and in your home directory (across all agent layouts) and refreshes each one in place — no agent/scope prompts. For each install it compares the version recorded in the manifest against the version you're running: if the package version did not increase, it leaves that install untouched and tells you it's already up to date. Unlike `install`, it also **prunes** files that were removed from the package (e.g. a deleted skill) by consulting a manifest (`<agent-dir>/.rs-toolkit/manifest.json`) that records exactly which files rs-toolkit wrote. Your own skills and any third-party skills sharing the same directory are never in that manifest, so they are never touched.
 
 Each deprecated file is confirmed individually before it's deleted — you'll see its path and a `[y/N]` prompt. Denied files stay on disk and remain tracked, so the next `update` re-offers them. Pass `--yes` (or `-y`) to remove all deprecated files without prompting (useful in CI); when there's no interactive terminal and `--yes` is not given, nothing is deleted.
 
-Installs that predate the manifest (anyone who installed before this feature existed) have no manifest to read. `update` still finds them by their skill footprint: if the `forge-plain`, `add-feature`, `debug-specs`, and `load-plain-reference` skills are all present in an agent directory, it's treated as a plain-forge install. Such installs are refreshed without pruning (overwrite-only), and gain a manifest going forward so later updates can prune.
+Installs that predate the manifest (anyone who installed before this feature existed) have no manifest to read. `update` still finds them by their skill footprint: if the `forge-plain`, `add-feature`, `debug-specs`, and `load-plain-reference` skills are all present in an agent directory, it's treated as an rs-toolkit install. Such installs are refreshed without pruning (overwrite-only), and gain a manifest going forward so later updates can prune.
 
 #### Removing an install
 
 ```bash
-npx plain-forge uninstall
+npx @plainlang/rs-toolkit uninstall
 ```
 
-`uninstall` reads the install manifest (`<agent-dir>/.plain-forge/manifest.json`) and deletes **exactly** the files plain-forge wrote, then the manifest itself, then removes its rules wiring (the `opencode.json` glob or the `AGENTS.md` pointer block, for the relevant agents), then any directory left empty (including the agent directory). Your own skills and third-party content are never in the manifest, so they are never touched.
+`uninstall` reads the install manifest (`<agent-dir>/.rs-toolkit/manifest.json`) and deletes **exactly** the files rs-toolkit wrote, then the manifest itself, then removes its rules wiring (the `opencode.json` glob or the `AGENTS.md` pointer block, for the relevant agents), then any directory left empty (including the agent directory). Your own skills and third-party content are never in the manifest, so they are never touched.
 
 By default it removes **every** agent layout in the **project** scope (the current folder). Narrow it with flags:
 
 ```bash
-npx plain-forge uninstall --agent claude --scope global
+npx @plainlang/rs-toolkit uninstall --agent claude --scope global
 ```
 
 | Flag | Default | Values |
@@ -144,20 +140,20 @@ npx plain-forge uninstall --agent claude --scope global
 | `--agent` | `*` (all agents) | `claude`, `codex`, `copilot`, `forgecode`, `opencode`, `universal`, or `*` |
 | `--scope` | `project` | `project` (cwd) or `global` (home directory) |
 
-If an install has **no manifest** (e.g. one that predates manifests), `uninstall` cannot tell which files are plain-forge's, so it refuses to delete anything: it prints an error, lists the directories to clean up by hand, and exits non-zero. Refresh such an install with `update` first (which writes a manifest going forward), then `uninstall`.
+If an install has **no manifest** (e.g. one that predates manifests), `uninstall` cannot tell which files are rs-toolkit's, so it refuses to delete anything: it prints an error, lists the directories to clean up by hand, and exits non-zero. Refresh such an install with `update` first (which writes a manifest going forward), then `uninstall`.
 
 ## Usage
 
 ### Prerequisites
 
 1. Open your project folder and start a session in your favorite AI coding agent (Claude Code, OpenCode, Codex, …).
-2. Make sure the plain-forge skills are available in that session.
-3. Make sure [`plain-parser`](https://pypi.org/project/plain-parser/) is installed. `plain-healthcheck` uses it to validate `.plain` files. `npx plain-forge install` installs it for you; otherwise run `uv tool install plain-parser` or `pipx install plain-parser` (Python 3.11 or newer). plain-forge needs plain-parser 0.2.0 or newer; `npx plain-forge update` upgrades an older one, or run `uv tool upgrade plain-parser`.
+2. Make sure the rs-toolkit skills are available in that session.
+3. Make sure [`plain-parser`](https://pypi.org/project/plain-parser/) is installed. `plain-healthcheck` uses it to validate `.plain` files. `npx @plainlang/rs-toolkit install` installs it for you; otherwise run `uv tool install plain-parser` or `pipx install plain-parser` (Python 3.11 or newer). Rs-toolkit needs plain-parser 0.2.0 or newer; `npx @plainlang/rs-toolkit update` upgrades an older one, or run `uv tool upgrade plain-parser`.
 
 ### Starting a new project
 
 1. Invoke `forge-plain` to launch the structured QA workflow.
-2. Answer the questions. plain-forge writes the `.plain` files for you as you go through the four phases.
+2. Answer the questions. Rs-toolkit writes the `.plain` files for you as you go through the four phases.
 3. Regenerate the code (see [Regenerating code](#regenerating-code) below).
 
 ### Starting a new project — incremental workflow
@@ -174,12 +170,12 @@ If you'd rather skip the full upfront interview and build the specs feature-by-f
 ### Adding a feature to an existing project
 
 1. Invoke `add-feature`.
-2. Describe the feature in plain English. plain-forge runs the same **ask → author → review** loop scoped to that feature and updates the relevant `.plain` file(s).
+2. Describe the feature in plain English. Rs-toolkit runs the same **ask → author → review** loop scoped to that feature and updates the relevant `.plain` file(s).
 3. Regenerate the code (see [Regenerating code](#regenerating-code)).
 
 ### Regenerating code
 
-Once your `.plain` files are ready (and `plain-healthcheck` is green), regenerate the code with the `regenerate` skill, passing it the final module in the dependency chain. plain-forge names that module at the end of Phase 4.
+Once your `.plain` files are ready (and `plain-healthcheck` is green), regenerate the code with the `regenerate` skill, passing it the final module in the dependency chain. Rs-toolkit names that module at the end of Phase 4.
 
 ```
 /regenerate <module>.plain
@@ -189,21 +185,21 @@ Once your `.plain` files are ready (and `plain-healthcheck` is green), regenerat
 
 #### Regenerate with pyro
 
-plain-forge ships pyro, an open-source regeneration engine that runs inside your AI coding agent. `regenerate` invokes it for you. It resolves the modules the target requires or imports, regenerates them in dependency order, and writes:
+Rs-toolkit ships pyro, an open-source regeneration engine that runs inside your AI coding agent. `regenerate` invokes it for you. It resolves the modules the target requires or imports, regenerates them in dependency order, and writes:
 
 - implementation code and unit tests to `plain_module/code/`
 - conformance tests to `plain_module/tests/`
 - the target module's final output to `dist/`
 - its working files (plan, dependencies, scenarios, requirement lists) to `.pyro/`
 
-pyro needs **Python 3.8 or newer** on the machine and nothing else. `npx plain-forge@latest update` updates pyro along with the rest of plain-forge.
+pyro needs **Python 3.8 or newer** on the machine and nothing else. `npx @plainlang/rs-toolkit@latest update` updates pyro along with the rest of rs-toolkit.
 
 ### Debugging specs
 
 Hit a bug in the regenerated app, a failing test, or behavior that doesn't match what you specified?
 
-1. Invoke `debug-specs`. plain-forge reads the generated code in `plain_modules/` (and the failing tests, if any), traces the issue back to the responsible `.plain` spec, and diagnoses the root cause — **ambiguous spec**, **missing spec**, **conflicting specs**, **incorrect spec**, or a **missing implementation req**.
-2. plain-forge applies the fix in the `.plain` file(s) only and summarizes what changed.
+1. Invoke `debug-specs`. Rs-toolkit reads the generated code in `plain_modules/` (and the failing tests, if any), traces the issue back to the responsible `.plain` spec, and diagnoses the root cause — **ambiguous spec**, **missing spec**, **conflicting specs**, **incorrect spec**, or a **missing implementation req**.
+2. Rs-toolkit applies the fix in the `.plain` file(s) only and summarizes what changed.
 3. Regenerate the code (see [Regenerating code](#regenerating-code)).
 
 > **Important:** Never edit generated output under `plain_modules/` directly — neither the code in `plain_modules/<module>/code/` nor the conformance tests in `plain_modules/<module>/tests/`. Your changes will be overwritten on the next regeneration. Always fix the spec and regenerate.
@@ -211,7 +207,7 @@ Hit a bug in the regenerated app, a failing test, or behavior that doesn't match
 
 ## Repository Structure
 
-plain-forge keeps a single canonical source of truth under `forge/`. The `plain-forge install` CLI copies that content straight into whichever agent directory you choose — there is no build step and no generated, committed output to keep in sync.
+Rs-toolkit keeps a single canonical source of truth under `forge/`. The `rs-toolkit install` CLI copies that content straight into whichever agent directory you choose — there is no build step and no generated, committed output to keep in sync.
 
 ```
 forge/                       # canonical content, copied verbatim on install
@@ -219,7 +215,7 @@ forge/                       # canonical content, copied verbatim on install
   rules/                     # spec-writing rules (installed as workspace instructions)
 
 bin/
-  cli.mjs                    # the `plain-forge` CLI — `install` and `update` commands
+  cli.mjs                    # the `rs-toolkit` CLI — `install` and `update` commands
   python-tools.mjs           # installs or upgrades uv + plain-parser during `install` and `update` (until plain-parser ships on npm)
   download-uv.mjs            # downloads uv with Node's fetch, for hosts without curl/wget or CA certificates
 
@@ -235,7 +231,7 @@ test/
 package.json                 # ships only `bin/cli.mjs`, `bin/python-tools.mjs`, `bin/download-uv.mjs` and `forge/` to npm
 ```
 
-On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them into the chosen agent directory (`.claude/`, `.agents/` for Codex/Copilot/universal, `.forge/`, or `.opencode/` — see the per-agent table above for global-scope paths), recording every file it wrote in `<agent-dir>/.plain-forge/manifest.json` so `update` can later refresh and prune precisely. For agents that need it, it also wires the rules pointer into `opencode.json` or ForgeCode's `AGENTS.md` (see [How the rules get applied per agent](#how-the-rules-get-applied-per-agent)).
+On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them into the chosen agent directory (`.claude/`, `.agents/` for Codex/Copilot/universal, `.forge/`, or `.opencode/` — see the per-agent table above for global-scope paths), recording every file it wrote in `<agent-dir>/.rs-toolkit/manifest.json` so `update` can later refresh and prune precisely. For agents that need it, it also wires the rules pointer into `opencode.json` or ForgeCode's `AGENTS.md` (see [How the rules get applied per agent](#how-the-rules-get-applied-per-agent)).
 
 ## Available Skills
 
