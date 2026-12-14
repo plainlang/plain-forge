@@ -64,6 +64,30 @@ function ageManifest(baseDir, version, extraFiles = []) {
   m.files = [...m.files, ...extraFiles];
   fs.writeFileSync(p, JSON.stringify(m, null, 2));
 }
+// Files plain-forge (the package's former name) shipped and rs-toolkit does not.
+const OLD_BRAND_FILES = [
+  "rules/plain-forge.md",
+  "skills/check-forge-version/SKILL.md",
+  "skills/check-forge-version/scripts/check-forge-version.mjs",
+];
+// Turn a fresh install into one made by plain-forge: its files on disk and its
+// manifest under .plain-forge/, at the current version. `keepCurrent` leaves the
+// .rs-toolkit/ manifest in place too, as when the old CLI ran over a current install.
+function makeOldBrandInstall(baseDir, { keepCurrent = false } = {}) {
+  const currentDir = path.join(baseDir, ".rs-toolkit");
+  const m = JSON.parse(fs.readFileSync(path.join(currentDir, "manifest.json"), "utf8"));
+  for (const rel of OLD_BRAND_FILES) write(path.join(baseDir, rel), "old");
+  write(
+    path.join(baseDir, ".plain-forge", "manifest.json"),
+    JSON.stringify({ ...m, name: "plain-forge", files: [...m.files, ...OLD_BRAND_FILES] }),
+  );
+  if (!keepCurrent) fs.rmSync(currentDir, { recursive: true });
+}
+// Rewrite the managed AGENTS.md block to the markers plain-forge used.
+function makeOldBrandAgentsMd(file) {
+  const md = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, md.replaceAll("rs-toolkit (managed)", "plain-forge (managed)"));
+}
 
 after(() => {
   for (const dir of tmpDirs) fs.rmSync(dir, { recursive: true, force: true });
@@ -260,6 +284,41 @@ describe("manifest read/write", () => {
     assert.equal(readManifest(base), null);
     write(path.join(base, ".rs-toolkit", "manifest.json"), "{ not json");
     assert.equal(readManifest(base), null);
+  });
+});
+
+describe("manifest from before the rename", () => {
+  test("is read when it is the only manifest, and flagged oldBrand", () => {
+    const base = mkTmp();
+    write(
+      path.join(base, ".plain-forge", "manifest.json"),
+      JSON.stringify({ name: "plain-forge", version: "1.0.0", agent: "codex", files: ["a.md"] }),
+    );
+    const m = readManifest(base);
+    assert.equal(m.oldBrand, true);
+    assert.equal(m.version, "1.0.0");
+    assert.equal(m.agent, "codex");
+    assert.deepEqual(m.files, ["a.md"]);
+  });
+
+  test("merges its files into the current manifest when both exist", () => {
+    const base = mkTmp();
+    writeManifest(base, ["a.md", "b.md"], "claude");
+    write(
+      path.join(base, ".plain-forge", "manifest.json"),
+      JSON.stringify({ name: "plain-forge", version: "0.0.1", files: ["b.md", "c.md"] }),
+    );
+    const m = readManifest(base);
+    assert.equal(m.oldBrand, true);
+    assert.equal(m.name, "rs-toolkit");
+    assert.equal(m.agent, "claude");
+    assert.deepEqual([...m.files].sort(), ["a.md", "b.md", "c.md"]);
+  });
+
+  test("a current manifest alone is not flagged", () => {
+    const base = mkTmp();
+    writeManifest(base, ["a.md"]);
+    assert.equal(readManifest(base).oldBrand, undefined);
   });
 });
 
@@ -552,6 +611,45 @@ describe("AGENTS.md merge/unmerge (forgecode)", () => {
     const md = fs.readFileSync(p, "utf8");
     assert.match(md, /# My project/);
     assert.doesNotMatch(md, /rs-toolkit/i);
+  });
+
+  test("merge turns a block from before the rename into the current one, in place", () => {
+    process.chdir(mkTmp());
+    const p = agentsMdPath("forgecode", "project");
+    mergeAgentsMd("forgecode", "project");
+    const block = fs.readFileSync(p, "utf8");
+    fs.writeFileSync(p, `# My project\n\n${block}\nBuild with \`make\`.\n`);
+    const expected = fs.readFileSync(p, "utf8");
+    makeOldBrandAgentsMd(p);
+
+    const res = mergeAgentsMd("forgecode", "project");
+    assert.equal(res.status, "refreshed");
+    assert.equal(fs.readFileSync(p, "utf8"), expected);
+  });
+
+  test("merge drops a block from before the rename when a current one exists", () => {
+    process.chdir(mkTmp());
+    const p = agentsMdPath("forgecode", "project");
+    mergeAgentsMd("forgecode", "project");
+    const block = fs.readFileSync(p, "utf8");
+    makeOldBrandAgentsMd(p);
+    fs.writeFileSync(p, `# My project\n\n${fs.readFileSync(p, "utf8")}\n${block}`);
+
+    const res = mergeAgentsMd("forgecode", "project");
+    assert.equal(res.status, "refreshed");
+    assert.equal(fs.readFileSync(p, "utf8"), `# My project\n\n${block}`);
+  });
+
+  test("unmerge removes a block from before the rename", () => {
+    process.chdir(mkTmp());
+    const p = agentsMdPath("forgecode", "project");
+    fs.writeFileSync(p, "# My project\n");
+    mergeAgentsMd("forgecode", "project");
+    makeOldBrandAgentsMd(p);
+
+    const res = unmergeAgentsMd("forgecode", "project");
+    assert.equal(res.status, "updated");
+    assert.equal(fs.readFileSync(p, "utf8"), "# My project\n");
   });
 });
 
@@ -911,6 +1009,79 @@ describe("cli update (integration)", () => {
     assert.ok(created, "gains a manifest going forward");
     assert.match(created.version, /\d+\.\d+\.\d+/);
   });
+
+  test("migrates an install made by plain-forge, even at the current version", () => {
+    const project = mkTmp();
+    const home = mkTmp();
+    runCli(["install", "--agent", "forgecode", "--scope", "project"], { cwd: project, home });
+    const base = path.join(project, ".forge");
+    makeOldBrandInstall(base);
+    makeOldBrandAgentsMd(path.join(project, "AGENTS.md"));
+
+    const res = runCli(["update", "--yes"], { cwd: project, home });
+    assert.equal(res.status, 0, res.stderr);
+    assert.match(res.stdout, /updated forgecode \(project\)/);
+    assert.match(res.stdout, /pruned: 3/);
+    for (const rel of OLD_BRAND_FILES) {
+      assert.equal(fs.existsSync(path.join(base, rel)), false, `${rel} pruned`);
+    }
+    assert.equal(fs.existsSync(path.join(base, "skills", "check-forge-version")), false);
+    assert.equal(fs.existsSync(path.join(base, ".plain-forge")), false, "old manifest dir removed");
+    const m = readManifest(base);
+    assert.equal(m.name, "rs-toolkit");
+    assert.equal(m.oldBrand, undefined);
+    assert.ok(!m.files.some((f) => OLD_BRAND_FILES.includes(f)));
+    const md = fs.readFileSync(path.join(project, "AGENTS.md"), "utf8");
+    assert.doesNotMatch(md, /plain-forge/);
+    assert.equal(md.match(/BEGIN rs-toolkit/g).length, 1, "one block, current markers");
+
+    // Migrated once: the next update has nothing to do.
+    const again = runCli(["update", "--yes"], { cwd: project, home });
+    assert.match(again.stdout, /forgecode \(project\) is already up to date/);
+  });
+
+  test("without --yes the old files stay but are tracked by the new manifest", () => {
+    const project = mkTmp();
+    const home = mkTmp();
+    runCli(["install", "--agent", "claude", "--scope", "project"], { cwd: project, home });
+    const base = path.join(project, ".claude");
+    makeOldBrandInstall(base);
+
+    const res = runCli(["update"], { cwd: project, home });
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(fs.existsSync(path.join(base, ".plain-forge")), false);
+    const m = readManifest(base);
+    assert.equal(m.oldBrand, undefined);
+    for (const rel of OLD_BRAND_FILES) {
+      assert.equal(fs.existsSync(path.join(base, rel)), true, `${rel} kept`);
+      assert.ok(m.files.includes(rel), `${rel} still tracked`);
+    }
+  });
+
+  test("both manifests present → refreshed, pruned from both, old one removed", () => {
+    const project = mkTmp();
+    const home = mkTmp();
+    runCli(["install", "--agent", "claude", "--scope", "project"], { cwd: project, home });
+    const base = path.join(project, ".claude");
+    makeOldBrandInstall(base, { keepCurrent: true });
+    // A stale file only the current manifest tracks.
+    const stale = path.join(base, "skills", "deprecated-skill.md");
+    write(stale, "stale");
+    const p = path.join(base, ".rs-toolkit", "manifest.json");
+    const cur = JSON.parse(fs.readFileSync(p, "utf8"));
+    cur.files.push("skills/deprecated-skill.md");
+    fs.writeFileSync(p, JSON.stringify(cur));
+
+    const res = runCli(["update", "--yes"], { cwd: project, home });
+    assert.equal(res.status, 0, res.stderr);
+    assert.match(res.stdout, /updated claude \(project\)/);
+    assert.equal(fs.existsSync(stale), false);
+    for (const rel of OLD_BRAND_FILES) {
+      assert.equal(fs.existsSync(path.join(base, rel)), false, `${rel} pruned`);
+    }
+    assert.equal(fs.existsSync(path.join(base, ".plain-forge")), false);
+    assert.equal(readManifest(base).oldBrand, undefined);
+  });
 });
 
 describe("cli uninstall (integration)", () => {
@@ -988,6 +1159,21 @@ describe("cli uninstall (integration)", () => {
       true,
       "legacy files are left untouched",
     );
+  });
+
+  test("removes an install made by plain-forge, with its manifest and AGENTS.md block", () => {
+    const project = mkTmp();
+    const home = mkTmp();
+    runCli(["install", "--agent", "forgecode", "--scope", "project"], { cwd: project, home });
+    const base = path.join(project, ".forge");
+    makeOldBrandInstall(base);
+    makeOldBrandAgentsMd(path.join(project, "AGENTS.md"));
+
+    const res = runCli(["uninstall", "--scope", "project"], { cwd: project, home });
+    assert.equal(res.status, 0, res.stderr);
+    assert.match(res.stdout, /uninstalled forgecode \(project\)/);
+    assert.equal(fs.existsSync(base), false, "agent dir is gone, .plain-forge included");
+    assert.equal(fs.existsSync(path.join(project, "AGENTS.md")), false);
   });
 
   test("nothing installed → friendly message, exit 0", () => {

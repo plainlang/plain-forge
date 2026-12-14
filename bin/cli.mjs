@@ -38,6 +38,10 @@ const CONTENT_DIRS = ["skills", "rules", "docs"];
 // Manifest recording exactly which files this package installed, so `update`
 // can prune our own stale files without touching user or third-party content.
 const MANIFEST_REL = path.join(".rs-toolkit", "manifest.json");
+// Where the manifest lived while the package was called plain-forge. `update`
+// and `uninstall` still read it, so an install from before the rename is
+// migrated or removed like any other.
+const OLD_MANIFEST_REL = path.join(".plain-forge", "manifest.json");
 // Flagship skills every rs-toolkit install ships. Used to recognize legacy
 // installs that predate the manifest: if all of these skill directories are
 // present, rs-toolkit is installed even without a manifest.
@@ -499,6 +503,10 @@ function reportOpencodeUnmerge(result) {
 
 const AGENTS_MD_BEGIN = "<!-- BEGIN rs-toolkit (managed) -->";
 const AGENTS_MD_END = "<!-- END rs-toolkit (managed) -->";
+// The markers used while the package was called plain-forge. A block fenced by
+// them is replaced on update and removed on uninstall.
+const OLD_AGENTS_MD_BEGIN = "<!-- BEGIN plain-forge (managed) -->";
+const OLD_AGENTS_MD_END = "<!-- END plain-forge (managed) -->";
 
 // Agents whose rules are delivered through AGENTS.md rather than a natively
 // auto-loaded rules/ dir (claude) or a config glob (opencode).
@@ -507,6 +515,12 @@ function usesAgentsMd(agent) {
 }
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Matches one managed block, optionally with the blank lines around it.
+function agentsMdBlockRe(begin, end, withBlankLines = false) {
+  const pad = withBlankLines ? "\\n*" : "";
+  return new RegExp(`${pad}${escapeRe(begin)}[\\s\\S]*?${escapeRe(end)}${pad}`);
+}
 
 // Where the tool reads AGENTS.md from for a scope. Project scope is the repo
 // root (cwd) for both tools; global scope differs per tool.
@@ -548,16 +562,25 @@ function mergeAgentsMd(agent, scope) {
   const glob = agentsMdRulesGlob(agent, scope);
   const block = agentsMdBlock(glob);
   const existed = fs.existsSync(filePath);
-  let content = existed ? fs.readFileSync(filePath, "utf8") : "";
+  const original = existed ? fs.readFileSync(filePath, "utf8") : "";
+  let content = original;
 
-  const hadBlock = content.includes(AGENTS_MD_BEGIN);
+  // A block from before the rename becomes the current block, in the same
+  // place. If a current block is there too, the old one is dropped.
+  const hadOldBlock = content.includes(OLD_AGENTS_MD_BEGIN);
+  if (hadOldBlock) {
+    content = content.includes(AGENTS_MD_BEGIN)
+      ? content
+          .replace(agentsMdBlockRe(OLD_AGENTS_MD_BEGIN, OLD_AGENTS_MD_END, true), "\n\n")
+          .replace(/^\n+/, "")
+          .replace(/\n{2,}$/, "\n")
+      : content.replace(agentsMdBlockRe(OLD_AGENTS_MD_BEGIN, OLD_AGENTS_MD_END), block);
+  }
+
+  const hadBlock = hadOldBlock || content.includes(AGENTS_MD_BEGIN);
   if (hadBlock) {
-    const re = new RegExp(
-      `${escapeRe(AGENTS_MD_BEGIN)}[\\s\\S]*?${escapeRe(AGENTS_MD_END)}`,
-    );
-    const replaced = content.replace(re, block);
-    if (replaced === content) return { status: "present", filePath, glob };
-    content = replaced;
+    content = content.replace(agentsMdBlockRe(AGENTS_MD_BEGIN, AGENTS_MD_END), block);
+    if (content === original) return { status: "present", filePath, glob };
   } else {
     if (content && !content.endsWith("\n")) content += "\n";
     if (content) content += "\n";
@@ -577,12 +600,13 @@ function unmergeAgentsMd(agent, scope) {
   const filePath = agentsMdPath(agent, scope);
   if (!fs.existsSync(filePath)) return { status: "absent", filePath };
   let content = fs.readFileSync(filePath, "utf8");
-  if (!content.includes(AGENTS_MD_BEGIN)) return { status: "absent", filePath };
+  if (!content.includes(AGENTS_MD_BEGIN) && !content.includes(OLD_AGENTS_MD_BEGIN)) {
+    return { status: "absent", filePath };
+  }
 
-  const re = new RegExp(
-    `\\n*${escapeRe(AGENTS_MD_BEGIN)}[\\s\\S]*?${escapeRe(AGENTS_MD_END)}\\n*`,
-  );
-  content = content.replace(re, "\n");
+  content = content
+    .replace(agentsMdBlockRe(AGENTS_MD_BEGIN, AGENTS_MD_END, true), "\n")
+    .replace(agentsMdBlockRe(OLD_AGENTS_MD_BEGIN, OLD_AGENTS_MD_END, true), "\n");
 
   if (content.trim() === "") {
     fs.rmSync(filePath, { force: true });
@@ -675,14 +699,36 @@ function manifestPathFor(baseDir) {
   return path.join(baseDir, MANIFEST_REL);
 }
 
-function readManifest(baseDir) {
+function readManifestFile(file) {
   try {
-    const data = JSON.parse(fs.readFileSync(manifestPathFor(baseDir), "utf8"));
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
     if (data && Array.isArray(data.files)) return data;
   } catch {
     /* missing or malformed manifest → treat as absent */
   }
   return null;
+}
+
+// The install's manifest. A manifest from before the rename counts too: its
+// files are merged in and the result is flagged `oldBrand`, so `update` always
+// refreshes such an install and prunes what the old package wrote. Both
+// manifests exist when the old CLI was run over a current install.
+function readManifest(baseDir) {
+  const current = readManifestFile(manifestPathFor(baseDir));
+  const old = readManifestFile(path.join(baseDir, OLD_MANIFEST_REL));
+  if (!old) return current;
+  return {
+    ...(current ?? old),
+    files: [...new Set([...(current?.files ?? []), ...old.files])],
+    oldBrand: true,
+  };
+}
+
+// Delete the manifest from before the rename, and its directory once empty.
+function removeOldManifest(baseDir) {
+  const target = path.join(baseDir, OLD_MANIFEST_REL);
+  fs.rmSync(target, { force: true });
+  removeEmptyDirsUpward(path.dirname(target), baseDir);
 }
 
 function writeManifest(baseDir, files, agent) {
@@ -829,7 +875,13 @@ async function cmdUpdate(args) {
     // manifest there is no recorded version to compare against, so the version
     // check is skipped and the install is always refreshed — a manifest is then
     // written for it at the end of this iteration (see writeManifest below).
-    if (hasManifest && isUpToDate(inst.manifest.version, version)) {
+    // An install from before the rename is always refreshed too, whatever its
+    // version: its content and manifest have to move to the current names.
+    if (
+      hasManifest &&
+      !inst.manifest.oldBrand &&
+      isUpToDate(inst.manifest.version, version)
+    ) {
       console.log(
         `${inst.agent} (${inst.scope}) is already up to date (v${inst.manifest.version}).`,
       );
@@ -880,6 +932,7 @@ async function cmdUpdate(args) {
     // Manifest reflects what's actually on disk: the fresh files plus any
     // deprecated files the user chose to keep.
     writeManifest(inst.baseDir, files.concat(kept), inst.agent);
+    removeOldManifest(inst.baseDir);
     console.log();
     updated++;
   }
@@ -958,8 +1011,9 @@ async function cmdUninstall(args) {
       if (deleteForgeFile(baseDir, rel)) deleted++;
       else failed++;
     }
-    // Remove the manifest itself.
+    // Remove the manifest itself, and one from before the rename.
     fs.rmSync(manifestPathFor(baseDir), { force: true });
+    removeOldManifest(baseDir);
 
     console.log(`uninstalled ${agent} (${scope}) from ${baseDir}`);
     console.log(

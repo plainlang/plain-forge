@@ -41,6 +41,7 @@ An ESM file with **zero runtime dependencies**, plus `bin/python-tools.mjs` (see
 - **update** auto-detects every install across both scopes × all agents, re-copies the fresh tree, and **prunes** files that were in the old manifest but no longer ship (confirmed individually unless `--yes`). Only manifest-recorded files are ever prune candidates, so the user's own/third-party files are never touched. It also runs `ensurePlainParser()`, so a plain-parser older than 0.2.0 is upgraded.
 - **uninstall** deletes exactly `manifest.files` then the manifest; refuses (exit 1) on a manifest-less install rather than guessing which files are its own.
 - Legacy (manifest-less) installs are recognized only when **all** of `FORGE_SIGNATURE_SKILLS` (`forge-plain`, `add-feature`, `debug-specs`, `load-plain-reference`) are present, then refreshed and given a manifest going forward.
+- Installs made by `plain-forge` (the package's former name) keep their manifest in `.plain-forge/` and fence their `AGENTS.md` block with `plain-forge (managed)` markers. `readManifest` reads that manifest too, merges its files with a current manifest's and flags the result `oldBrand`. `update` then always refreshes the install, prunes from the merged file list and deletes `.plain-forge/`; `uninstall` removes it as well. `mergeAgentsMd` and `unmergeAgentsMd` recognize both marker pairs.
 
 When changing install/update/uninstall behavior, update `test/cli.test.mjs` accordingly — it is the spec for this CLI.
 
