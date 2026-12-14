@@ -180,6 +180,11 @@ VERSION="${TAG#v}"
 echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
   || die "tag '$TAG' is not a semver release tag (expected vX.Y.Z)"
 
+# The release is built from the tag, so the tag decides which package is
+# published. A tag from before the rename still names plain-forge.
+TAG_PKG=$(git show "$TAG:package.json" | jq -r .name)
+[ "$TAG_PKG" = "$PKG" ] || die "tag $TAG builds '$TAG_PKG', not $PKG (it predates the rename)"
+
 if npm view "$PKG@$VERSION" version >/dev/null 2>&1; then
   die "$PKG@$VERSION is already published — tag a new version"
 fi
