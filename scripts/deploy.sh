@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Publish plain-forge to npm from a workstation — the same release the
+# Publish rs-toolkit to npm from a workstation — the same release the
 # `publish` GitHub Action performs, minus the Action.
 #
 #   ./scripts/deploy.sh                 # publish the latest GitHub release
@@ -21,9 +21,10 @@
 
 set -euo pipefail
 
-PKG="plain-forge"
+NAME="rs-toolkit"
+PKG="@plainlang/rs-toolkit"
 ENVIRONMENT="npm"
-REPO="plainlang/plain-forge"
+REPO="plainlang/rs-toolkit"
 
 TAG=""
 DRY_RUN=false
@@ -88,7 +89,7 @@ cleanup() {
   # before the worktree, our cwd, is removed.
   if [ "$code" -ne 0 ] && [ "$PUBLISHING" = true ]; then
     deployment_status failure
-    slack "*${PKG}*: publishing \`v${VERSION}\` to npm FAILED :x: (local deploy by *$(whoami)*)." "$SLACK_TS" broadcast >/dev/null
+    slack "*${NAME}*: publishing \`v${VERSION}\` to npm FAILED :x: (local deploy by *$(whoami)*)." "$SLACK_TS" broadcast >/dev/null
   fi
   if [ -n "$WORKTREE" ] && [ -d "$WORKTREE" ]; then
     git worktree remove --force "$WORKTREE" >/dev/null 2>&1 || true
@@ -206,7 +207,7 @@ fi
 
 # ------------------------------------------------- build from a clean checkout
 
-WORKTREE=$(mktemp -d "${TMPDIR:-/tmp}/plain-forge-release.XXXXXX")
+WORKTREE=$(mktemp -d "${TMPDIR:-/tmp}/rs-toolkit-release.XXXXXX")
 log "checking out $TAG into $WORKTREE"
 git worktree add --detach --quiet "$WORKTREE" "$TAG"
 cd "$WORKTREE"
@@ -233,7 +234,7 @@ fi
 deployment_create
 deployment_status in_progress "publishing to npm"
 PUBLISHING=true
-SLACK_TS=$(slack "*${PKG}*: release \`v${VERSION}\` published by *$(whoami)* — shipping to npm (local deploy)...")
+SLACK_TS=$(slack "*${NAME}*: release \`v${VERSION}\` published by *$(whoami)* — shipping to npm (local deploy)...")
 
 log "publishing to npm"
 OTP_ARGS=()
@@ -242,7 +243,7 @@ npm publish --access public "${NPM_TAG_ARGS[@]}" "${OTP_ARGS[@]}"
 PUBLISHING=false
 
 deployment_status success "published $PKG@$VERSION"
-slack "*${PKG}*: \`v${VERSION}\` published to npm :white_check_mark:. Install with \`npx ${PKG}@latest update\`." "$SLACK_TS" >/dev/null
+slack "*${NAME}*: \`v${VERSION}\` published to npm :white_check_mark:. Install with \`npx ${PKG}@latest update\`." "$SLACK_TS" >/dev/null
 slack_react "$SLACK_TS"
 
 echo

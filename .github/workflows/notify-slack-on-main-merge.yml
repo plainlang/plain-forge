@@ -40,4 +40,4 @@ jobs:
           # toJSON quotes the title, so quotes and colons in it keep the payload valid.
           payload: |
             channel: ${{ vars.SLACK_CHANNEL_ID }}
-            text: ${{ toJSON(format('*plain-forge*: <{0}|#{1} {2}> merged to `main` — by *{3}*.', github.event.pull_request.html_url, github.event.pull_request.number, steps.pr.outputs.title, github.event.pull_request.user.login)) }}
+            text: ${{ toJSON(format('*rs-toolkit*: <{0}|#{1} {2}> merged to `main` — by *{3}*.', github.event.pull_request.html_url, github.event.pull_request.number, steps.pr.outputs.title, github.event.pull_request.user.login)) }}
