@@ -8,7 +8,7 @@ description: >-
 # Regenerate
 
 Regenerates the code from a `.plain` file with any available regeneration engine.
-The regeneration target is the ***plain spec file, or the module no other module `requires`.
+The regeneration target is the ***plain spec file, or the module that is in no other module's `base`.
 
 Never automatically pick a regeneration engine if multiple regeneration engines are available - always ask the user, unless the user already named one.
 Never save the regeneration engine preference in memory - unless the user explicitly asks you to save it.

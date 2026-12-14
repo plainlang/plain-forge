@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, test } from "node:test";
 
-import { ensurePlainParser, uvCandidates, uvInstallers } from "../bin/python-tools.mjs";
+import { ensurePlainParser, isAtLeast, uvCandidates, uvInstallers } from "../bin/python-tools.mjs";
 
 const HOME = path.join(path.sep, "home", "user");
 const ENOENT = Object.assign(new Error("spawn ENOENT"), { code: "ENOENT" });
@@ -39,13 +39,14 @@ const localUv = (exe = "uv") => path.join(HOME, ".local", "bin", exe);
 const installs = (host) => host.calls.filter((c) => c.inherit).map((c) => [c.cmd, ...c.args].join(" "));
 
 describe("ensurePlainParser", () => {
-  const NEW_HELP = "usage: plain-parser check [--template-dir DIR] [--tests-folder DIR]...\n";
-  const OLD_HELP = "usage: plain-parser check [--template-dir DIR]\n";
+  const NEW = { stdout: "plain-parser 0.3.0\n" };
+  // Releases before 0.3.0 have no --version: usage goes to stderr, exit 2.
+  const OLD = { stdout: "", status: 2 };
 
   test("does nothing when the installed plain-parser reads the current syntax", () => {
     const host = fakeHost({
       onPath: ["plain-parser"],
-      handlers: { "plain-parser check --help": () => ({ stdout: NEW_HELP }) },
+      handlers: { "plain-parser --version": () => NEW },
     });
     assert.deepEqual(ensurePlainParser(host.opts()), { status: "present" });
     assert.deepEqual(installs(host), []);
@@ -55,7 +56,7 @@ describe("ensurePlainParser", () => {
     const host = fakeHost({
       onPath: ["plain-parser", "uv"],
       handlers: {
-        "plain-parser check --help": (h) => ({ stdout: h.upgraded ? NEW_HELP : OLD_HELP }),
+        "plain-parser --version": (h) => (h.upgraded ? NEW : OLD),
         "uv tool upgrade": (h) => {
           h.upgraded = true;
           return { status: 0 };
@@ -69,7 +70,7 @@ describe("ensurePlainParser", () => {
   test("prints the upgrade command when uv is missing", () => {
     const host = fakeHost({
       onPath: ["plain-parser"],
-      handlers: { "plain-parser check --help": () => ({ stdout: OLD_HELP }) },
+      handlers: { "plain-parser --version": () => OLD },
     });
     assert.deepEqual(ensurePlainParser(host.opts()), { status: "outdated" });
     assert.deepEqual(installs(host), []);
@@ -80,7 +81,7 @@ describe("ensurePlainParser", () => {
     const host = fakeHost({
       onPath: ["plain-parser", "uv"],
       handlers: {
-        "plain-parser check --help": () => ({ stdout: OLD_HELP }),
+        "plain-parser --version": () => OLD,
         "uv tool upgrade": () => ({ status: 1 }),
       },
     });
@@ -209,15 +210,68 @@ describe("ensurePlainParser", () => {
 
   test("does not reinstall a plain-parser that is installed off PATH", () => {
     const binDir = path.join(HOME, ".local", "bin");
+    const exe = path.join(binDir, "plain-parser");
     const host = fakeHost({
       onPath: ["uv"],
-      files: [path.join(binDir, "plain-parser")],
-      handlers: { "uv tool dir --bin": () => ({ stdout: `${binDir}\n` }) },
+      files: [exe],
+      handlers: {
+        "uv tool dir --bin": () => ({ stdout: `${binDir}\n` }),
+        [`${exe} --version`]: () => NEW,
+      },
     });
     assert.deepEqual(ensurePlainParser(host.opts()), { status: "not-on-path" });
     assert.deepEqual(installs(host), []);
     assert.match(host.logs.join("\n"), /uv tool update-shell/);
   });
+
+  test("upgrades an old plain-parser that is installed off PATH", () => {
+    const binDir = path.join(HOME, ".local", "bin");
+    const exe = path.join(binDir, "plain-parser");
+    const host = fakeHost({
+      onPath: ["uv"],
+      files: [exe],
+      handlers: {
+        "uv tool dir --bin": () => ({ stdout: `${binDir}\n` }),
+        [`${exe} --version`]: (h) => (h.upgraded ? NEW : OLD),
+        "uv tool upgrade": (h) => {
+          h.upgraded = true;
+          return { status: 0 };
+        },
+      },
+    });
+    assert.deepEqual(ensurePlainParser(host.opts()), { status: "not-on-path" });
+    assert.deepEqual(installs(host), ["uv tool upgrade plain-parser"]);
+    const out = host.logs.join("\n");
+    assert.match(out, /plain-parser: upgraded/);
+    assert.match(out, /export PATH=/);
+  });
+
+  test("prints the upgrade command when an old plain-parser off PATH cannot be upgraded", () => {
+    const binDir = path.join(HOME, ".local", "bin");
+    const exe = path.join(binDir, "plain-parser");
+    const host = fakeHost({
+      onPath: ["uv"],
+      files: [exe],
+      handlers: {
+        "uv tool dir --bin": () => ({ stdout: `${binDir}\n` }),
+        [`${exe} --version`]: () => OLD,
+        "uv tool upgrade": () => ({ status: 1 }),
+      },
+    });
+    assert.deepEqual(ensurePlainParser(host.opts()), { status: "outdated" });
+    const out = host.logs.join("\n");
+    assert.match(out, /uv tool upgrade plain-parser/);
+    assert.match(out, /export PATH=/);
+  });
+});
+
+describe("isAtLeast", () => {
+  for (const v of ["0.3.0", "0.3.0rc1", "0.3.0.post1", "0.3.1", "0.10.0", "1.0.0"]) {
+    test(`${v} is at least 0.3.0`, () => assert.equal(isAtLeast(v, "0.3.0"), true));
+  }
+  for (const v of ["0.2.0", "0.2.1.dev13+g2318611", "0.2.99", "unknown", ""]) {
+    test(`${v} is older than 0.3.0`, () => assert.equal(isAtLeast(v, "0.3.0"), false));
+  }
 });
 
 describe("uv helpers", () => {

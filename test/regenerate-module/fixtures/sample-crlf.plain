@@ -1,6 +1,6 @@
 ---
-import: base
-requires: m_lib
+imports: shared
+base: m_lib
 description: Fixture spec exercising every section.
 ---
 
