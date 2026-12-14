@@ -6,7 +6,7 @@
 // dependency in package.json and this file goes away.
 //
 // Nothing here throws. A failed step prints a warning with the manual
-// commands, and the plain-forge install carries on.
+// commands, and the rs-toolkit install carries on.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -132,7 +132,7 @@ function warnOffPath(log, binDir, platform) {
 
 function warnManual(log, reason, platform) {
   log(`  plain-parser: not installed — ${reason}`);
-  log(`  plain-forge's healthcheck needs it. Install it yourself with:`);
+  log(`  rs-toolkit's healthcheck needs it. Install it yourself with:`);
   log(`    ${uvManual(platform)}`);
   log(`    uv tool install ${PLAIN_PARSER}`);
 }
@@ -190,11 +190,11 @@ function ensurePlainParser({
   return warnOffPath(log, binDir, platform);
 }
 
-// plain-forge needs plain-parser MIN_PLAIN_PARSER or newer. Upgrade an older one
+// rs-toolkit needs plain-parser MIN_PLAIN_PARSER or newer. Upgrade an older one
 // with uv; when uv is not there, or it did not install this plain-parser (pipx
 // did, say), print the command instead.
 function upgradePlainParser({ platform, env, home, run, exists, log }) {
-  log(`  plain-parser: the installed one predates ${MIN_PLAIN_PARSER}; plain-forge needs ${MIN_PLAIN_PARSER} or newer`);
+  log(`  plain-parser: the installed one predates ${MIN_PLAIN_PARSER}; rs-toolkit needs ${MIN_PLAIN_PARSER} or newer`);
   const uv = findUv({ platform, env, home, run, exists });
   if (uv) {
     const r = run(uv, ["tool", "upgrade", PLAIN_PARSER], { inherit: true });
