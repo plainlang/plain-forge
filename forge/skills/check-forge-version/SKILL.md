@@ -1,14 +1,14 @@
 ---
 name: check-forge-version
 description: >-
-  Reports whether the plain-forge installation on this machine is current. Enumerates every agent
-  directory plain-forge can install into — project scope and global scope, across all supported
-  agent layouts — reads the installed version from each `.plain-forge/manifest.json`, resolves the
+  Reports whether the rs-toolkit installation on this machine is current. Enumerates every agent
+  directory rs-toolkit can install into — project scope and global scope, across all supported
+  agent layouts — reads the installed version from each `.rs-toolkit/manifest.json`, resolves the
   latest published version from the npm registry, and emits a PASS / WARN / FAIL verdict naming
   every install that is current, stale, or unmanaged. For a stale install it surfaces the exact
-  `npx plain-forge update` command and asks the user to run it. This concerns the plain-forge
+  `npx @plainlang/rs-toolkit update` command and asks the user to run it. This concerns the rs-toolkit
   tooling itself, so it is not tied to any ***plain project or authoring workflow. Use when someone
-  asks whether plain-forge is up to date, on the first use of a forge skill in a session, after a
+  asks whether rs-toolkit is up to date, on the first use of a forge skill in a session, after a
   forge skill or rule behaves unexpectedly, or when a rule referenced in conversation appears to be
   missing. Do not use to perform the update, which stays the user's decision. Do not use to check a
   project's host tooling, which is what `check-plain-env` covers.
@@ -16,12 +16,12 @@ description: >-
 
 # Check Forge Version
 
-This skill answers one question: **is the plain-forge installed on this machine the latest published
+This skill answers one question: **is the rs-toolkit installed on this machine the latest published
 version?** It reads the installed version from every install's manifest, compares each against the
 `latest` dist-tag on npm, and — when an install is behind — asks the user to run
-`npx plain-forge update`.
+`npx @plainlang/rs-toolkit update`.
 
-The subject is **plain-forge itself**, not any project it is used on. This skill reads no `.plain`
+The subject is **rs-toolkit itself**, not any project it is used on. This skill reads no `.plain`
 files, needs no ***plain project in the working directory, and is equally valid in an empty
 directory. Do not invoke `load-plain-reference` for it; no authoring rules apply.
 
@@ -29,17 +29,17 @@ directory. Do not invoke `load-plain-reference` for it; no authoring rules apply
 
 - **On the first use of any forge skill in a session** — the cheapest moment to discover that the
   skills and rules about to be followed are from a superseded release.
-- **On demand** — whenever the user asks whether plain-forge is up to date, which version is
+- **On demand** — whenever the user asks whether rs-toolkit is up to date, which version is
   installed, or where it is installed.
 - **After a forge skill or rule behaves unexpectedly** — a skill that contradicts the documented
   behavior, or a rule file that is missing entirely, is most often a stale install rather than a bug.
 - **When a skill or rule named in conversation does not exist on disk** — a newer release probably
   added it.
-- **After a plain-forge release is announced**, to confirm the update actually landed in every scope.
+- **After an rs-toolkit release is announced**, to confirm the update actually landed in every scope.
 
 ## What this skill does NOT do
 
-- It does **not** run `npx plain-forge update`, or install, or uninstall anything. It reports and
+- It does **not** run `npx @plainlang/rs-toolkit update`, or install, or uninstall anything. It reports and
   asks; acting is the user's decision.
 - It does **not** modify any file — not a manifest, not a skill, not a rule. It is read-only apart
   from the network read against the npm registry.
@@ -100,10 +100,10 @@ Relay the verdict to the user, then act on it:
   version, and **ask the user directly to update before continuing**:
 
   ```
-  npx plain-forge update
+  npx @plainlang/rs-toolkit update
   ```
 
-  State plainly that **continuing on an outdated plain-forge is not recommended** — its skills and
+  State plainly that **continuing on an outdated rs-toolkit is not recommended** — its skills and
   rules have been superseded, specs authored against them may not match what the current
   regeneration engine expects, and fixes released since the installed version are not in effect. On `WARN`,
   where the version could not be confirmed, say the install should be treated as outdated until
@@ -116,11 +116,11 @@ Relay the verdict to the user, then act on it:
   Then **stop and wait for the user** — do not run the update. If the user chooses to continue
   without updating, proceed with the task, but say once that the stale rules are a likely source of
   any surprising behaviour that follows.
-- **`NONE`** — report that plain-forge is not installed here and surface `npx plain-forge install`,
+- **`NONE`** — report that rs-toolkit is not installed here and surface `npx @plainlang/rs-toolkit install`,
   noting that the script's output lists every directory that was checked.
 - **`ERROR`** — report that the installed versions could not be compared against anything, give the
   reason from the script, and offer the two options: re-run when the network is reachable, or check
-  https://www.npmjs.com/package/plain-forge directly. Never guess whether the install is current.
+  https://www.npmjs.com/package/@plainlang/rs-toolkit directly. Never guess whether the install is current.
 
 When the user agrees to update, they run the command themselves. After it completes, re-run Step 1 to
 confirm the result rather than assuming it worked.
@@ -128,13 +128,13 @@ confirm the result rather than assuming it worked.
 ## Error Handling
 
 - **Registry unreachable** — the script already falls back from the registry endpoint to
-  `npm view plain-forge version`, which succeeds on hosts pointed at an internal mirror. If both
+  `npm view @plainlang/rs-toolkit version`, which succeeds on hosts pointed at an internal mirror. If both
   fail it exits 3; treat the version as unknown and surface the reason instead of assuming staleness.
-- **`node` unavailable** — plain-forge requires Node ≥ 18, so this is itself the finding. Report that
-  Node is missing and that no plain-forge command, including `update`, can run without it.
+- **`node` unavailable** — Rs-toolkit requires Node ≥ 18, so this is itself the finding. Report that
+  Node is missing and that no rs-toolkit command, including `update`, can run without it.
 - **Malformed or hand-edited manifest** — the script treats an unparseable manifest as absent and
   falls back to detecting the install by its skill footprint, reporting it as `UNMANAGED`. Recommend
-  `npx plain-forge update`, which rewrites a correct manifest.
+  `npx @plainlang/rs-toolkit update`, which rewrites a correct manifest.
 - **An install ahead of the registry** — a local development build reports `CURRENT`, not stale. Do
   not prompt for an update in that case.
 - **Prerelease installed** — a version such as `1.0.21-rc.1` is not dotted-numeric and reports
@@ -147,7 +147,7 @@ confirm the result rather than assuming it worked.
       from a bare `npm view`.
 - [ ] The verdict reported to the user matches the script's first line and exit code.
 - [ ] Every install the script listed was relayed with its agent, scope, and path.
-- [ ] `npx plain-forge update` was **offered**, never executed by this skill.
+- [ ] `npx @plainlang/rs-toolkit update` was **offered**, never executed by this skill.
 - [ ] Nothing on disk was modified.
 - [ ] No `.plain` file was read and `load-plain-reference` was not invoked — this skill is about the
       tooling, not about any project.

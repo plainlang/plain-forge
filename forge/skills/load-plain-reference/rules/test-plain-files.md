@@ -32,8 +32,8 @@ func_id: display-hello-world
 ## Location
 - A test plain file lives under a folder that `tests-folder` in `config.yaml` names, by convention `tests` next to the `config.yaml`, at `<tests-folder>/<module>/<func_id>.plain`
 - The location and the file name are convention only: the parser and the renderer read every `.plain` file under the folders that `tests-folder` in `config.yaml` names and bind each one by its frontmatter. There is no default folder; when conformance tests are enabled, `config.yaml` names `tests`
-- plain-forge writes one file per functionality at `<tests-folder>/<module>/<func_id>.plain`, under the first folder `tests-folder` names. When `tests-folder` is not set, plain-forge sets it before writing: if test plain files already exist in the project, it asks the user which folder to put in `tests-folder`; otherwise it sets `tests-folder: tests`
-- More than one test plain file may bind to the same functionality; their scenarios are merged, and scenario-ids must be unique across the merged set. Hand-written files may use this; plain-forge keeps one file per functionality
+- Rs-toolkit writes one file per functionality at `<tests-folder>/<module>/<func_id>.plain`, under the first folder `tests-folder` names. When `tests-folder` is not set, rs-toolkit sets it before writing: if test plain files already exist in the project, it asks the user which folder to put in `tests-folder`; otherwise it sets `tests-folder: tests`
+- More than one test plain file may bind to the same functionality; their scenarios are merged, and scenario-ids must be unique across the merged set. Hand-written files may use this; rs-toolkit keeps one file per functionality
 
 ## Scenarios
 - A scenario is a `# <scenario-id>` heading (see `semantic-ids.md`) followed by free text that says what is done and what result is expected
@@ -46,7 +46,7 @@ func_id: display-hello-world
 - Scenario text follows `concise-specs.md`: no narration, no rationale, no step a reader would assume
 
 ## Wording
-- plain-forge writes every scenario in plain English; hand-written scenarios may use any shape
+- Rs-toolkit writes every scenario in plain English; hand-written scenarios may use any shape
 - Values that matter to the check are concrete (`named "Buy milk"`, `exits with status 0`), never descriptive (`a valid name`)
 
 ## Conformance scenarios
@@ -66,7 +66,7 @@ func_id: display-hello-world
 ## Scenarios across functionalities
 - A scenario may use functionalities rendered before the one it is bound to, for its setup or as steps of a longer path
 - Such a scenario is bound to the last functionality it exercises, because the earlier ones must exist when it runs
-- It goes under `***conformance tests***` when every step is expected use, and under `***acceptance tests***` when any step is not; plain-forge writes one only when the user asks for it
+- It goes under `***conformance tests***` when every step is expected use, and under `***acceptance tests***` when any step is not; rs-toolkit writes one only when the user asks for it
 
 ## Keeping test plain files in step with functional specs
 - Every change to a functional spec is followed by a review of its test plain file: scenarios that no longer follow from the spec are removed or rewritten, and new behavior gets a scenario

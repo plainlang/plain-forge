@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 //
-// Report whether the plain-forge installed on this machine is the latest
+// Report whether the rs-toolkit installed on this machine is the latest
 // published version.
 //
 //   node check-forge-version.mjs            # human-readable report
@@ -12,7 +12,7 @@
 //   1  FAIL   — at least one install is behind the latest version
 //   2  WARN   — installs found, but at least one version is indeterminate
 //   3  ERROR  — the latest version could not be resolved from npm
-//   4  NONE   — no plain-forge install found in any candidate directory
+//   4  NONE   — no rs-toolkit install found in any candidate directory
 //
 // Zero dependencies, Node >= 18 (global fetch). The install-path model and the
 // version comparison mirror bin/cli.mjs; keep them in sync with that file.
@@ -23,11 +23,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
-const PKG = "plain-forge";
+const PKG = "@plainlang/rs-toolkit";
 const REGISTRY = `https://registry.npmjs.org/${PKG}/latest`;
-const MANIFEST_REL = path.join(".plain-forge", "manifest.json");
+const MANIFEST_REL = path.join(".rs-toolkit", "manifest.json");
 
-// Flagship skills every install ships. All four present means plain-forge is
+// Flagship skills every install ships. All four present means rs-toolkit is
 // installed even when no manifest is (a legacy, pre-manifest install).
 const SIGNATURE_SKILLS = [
   "forge-plain",
@@ -73,7 +73,7 @@ function selfInstall() {
   return { agent, scope: "self", dir };
 }
 
-// Every directory plain-forge can install into, mirroring resolveBaseDir in
+// Every directory rs-toolkit can install into, mirroring resolveBaseDir in
 // bin/cli.mjs — including the two global paths that break the usual pattern
 // (ForgeCode uses ~/forge, OpenCode uses ~/.config/opencode). The install this
 // script lives in comes first so it survives realpath deduplication.
@@ -246,7 +246,7 @@ function report(installs, latest, statuses) {
     lines.push(`      ${s.install.dir}`);
     if (s.status === "UNMANAGED") {
       lines.push(
-        "      no .plain-forge/manifest.json — a pre-manifest install; update adopts it",
+        "      no .rs-toolkit/manifest.json — a pre-manifest install; update adopts it",
       );
     }
   }
@@ -256,14 +256,14 @@ function report(installs, latest, statuses) {
     return { text: lines.join("\n"), verdict };
   }
 
-  lines.push("ACTION REQUIRED — please update plain-forge before continuing.");
+  lines.push("ACTION REQUIRED — please update rs-toolkit before continuing.");
   lines.push("");
   if (stale.length > 0) {
     const n = stale.length;
     lines.push(
       ...wrap(
         `${n} ${n === 1 ? "install is" : "installs are"} behind v${latest.version}. ` +
-          "Continuing on an outdated plain-forge is not recommended: its skills and rules have " +
+          "Continuing on an outdated rs-toolkit is not recommended: its skills and rules have " +
           "been superseded, so specs authored against them may not match what the current " +
           "regeneration engine expects, and fixes released since this version are not in effect.",
       ),
@@ -281,7 +281,7 @@ function report(installs, latest, statuses) {
     );
   }
   lines.push("");
-  lines.push("    npx plain-forge update");
+  lines.push("    npx @plainlang/rs-toolkit update");
   lines.push("");
   lines.push(
     ...wrap(
@@ -302,8 +302,8 @@ async function main() {
 
   if (installs.length === 0) {
     const msg =
-      `NONE — no ${PKG} install found.\n\n` +
-      "Checked these directories (none held a .plain-forge/manifest.json or a\n" +
+      `NONE — no rs-toolkit install found.\n\n` +
+      "Checked these directories (none held a .rs-toolkit/manifest.json or a\n" +
       "recognizable forge skill tree):\n" +
       candidateInstalls().map((c) => `  ${c.dir}`).join("\n") +
       `\n\nInstall it with:\n\n    npx ${PKG} install\n`;

@@ -14,11 +14,11 @@ this `SKILL.md`, are the source of truth for `.plain` syntax and authoring const
 restate or override them.
 
 **First, confirm the rules about to be loaded are current.** On the first invocation of this skill in
-a session, invoke `check-forge-version` before loading any rule file. A stale plain-forge ships stale
+a session, invoke `check-forge-version` before loading any rule file. A stale rs-toolkit ships stale
 rules, so every routing decision below inherits its verdict.
 
 If that skill reports a stale or unconfirmed install, tell the user clearly that **authoring on an
-outdated plain-forge is not recommended** and ask them to run `npx plain-forge update` before
+outdated rs-toolkit is not recommended** and ask them to run `npx @plainlang/rs-toolkit update` before
 continuing — the rules routed to below may not match what the current regeneration engine expects.
 Give them the choice rather than blocking: if they decline, continue with the rules on disk and treat
 the stale install as the first suspect for anything that later behaves unexpectedly.
