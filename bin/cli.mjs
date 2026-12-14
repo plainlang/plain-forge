@@ -108,7 +108,7 @@ function printBanner() {
 }
 
 function usage() {
-  console.log(`Usage: rs-toolkit <command> [options]
+  console.log(`Usage: npx @plainlang/rs-toolkit <command> [options]
 
 Commands:
   install     Install rs-toolkit into an agent directory
@@ -134,12 +134,12 @@ Uninstall options:
   --scope <project|global>                     Where to look (default: project)
 
 Examples:
-  rs-toolkit install --agent claude --scope project
-  rs-toolkit install --agent universal --scope global
-  rs-toolkit update
-  rs-toolkit update --yes
-  rs-toolkit uninstall
-  rs-toolkit uninstall --agent claude --scope global
+  npx @plainlang/rs-toolkit install --agent claude --scope project
+  npx @plainlang/rs-toolkit install --agent universal --scope global
+  npx @plainlang/rs-toolkit update
+  npx @plainlang/rs-toolkit update --yes
+  npx @plainlang/rs-toolkit uninstall
+  npx @plainlang/rs-toolkit uninstall --agent claude --scope global
 
 "install" fails if rs-toolkit is already installed at the target — use
 "update" to refresh it. Missing install flags are prompted interactively.
@@ -791,7 +791,7 @@ async function cmdInstall(args) {
     readManifest(baseDir) !== null || hasForgeSignature(baseDir);
   if (alreadyInstalled) {
     console.error(`rs-toolkit is already installed in ${baseDir}.`);
-    console.error(`run "rs-toolkit update" to refresh it.`);
+    console.error(`run "npx @plainlang/rs-toolkit update" to refresh it.`);
     process.exit(1);
   }
 
@@ -816,7 +816,7 @@ async function cmdUpdate(args) {
     console.log(
       "no existing rs-toolkit installations found in this folder or your home directory.",
     );
-    console.log(`run "rs-toolkit install" to set one up.`);
+    console.log(`run "npx @plainlang/rs-toolkit install" to set one up.`);
     return;
   }
 
