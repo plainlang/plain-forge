@@ -73,7 +73,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - name: plain-forge install
+      - name: rs-toolkit install
         working-directory: ${{ runner.temp }}
         run: |
           mkdir project && cd project
@@ -114,7 +114,7 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: plain-forge install + plain-parser check
+      - name: rs-toolkit install + plain-parser check
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" "${{ matrix.image }}" sh -euc '
             ${{ matrix.setup }}

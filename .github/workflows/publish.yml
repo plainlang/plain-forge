@@ -7,7 +7,7 @@ name: publish
 #     nothing is committed back to the repository.
 #   * A merge into main ships a prerelease to the `next` dist-tag, versioned
 #     from the current `latest` plus the commit sha. `latest` is never touched
-#     by this path, so ordinary `npx plain-forge` users never see a prerelease.
+#     by this path, so ordinary `npx @plainlang/rs-toolkit` users never see a prerelease.
 #
 # Auth is OIDC (npm trusted publishing) — no NPM_TOKEN secret. The trusted
 # publisher is configured on npmjs.com against this repo and this exact
@@ -56,7 +56,7 @@ jobs:
     # does when publishing from a workstation.
     environment:
       name: npm
-      url: https://www.npmjs.com/package/plain-forge
+      url: https://www.npmjs.com/package/@plainlang/rs-toolkit
     permissions:
       contents: read       # read the tagged tree
       id-token: write      # OIDC token for trusted publishing
@@ -96,8 +96,8 @@ jobs:
 
       - name: Refuse if this version is already on npm
         run: |
-          if npm view "plain-forge@${{ steps.pkg.outputs.version }}" version >/dev/null 2>&1; then
-            echo "::error::plain-forge@${{ steps.pkg.outputs.version }} is already published — tag a new version"
+          if npm view "@plainlang/rs-toolkit@${{ steps.pkg.outputs.version }}" version >/dev/null 2>&1; then
+            echo "::error::@plainlang/rs-toolkit@${{ steps.pkg.outputs.version }} is already published — tag a new version"
             exit 1
           fi
 
@@ -119,7 +119,7 @@ jobs:
           payload: |
             channel: ${{ vars.SLACK_CHANNEL_ID }}
             text: >-
-              *plain-forge*: release `v${{ steps.pkg.outputs.version }}` published by *${{ github.actor }}*
+              *rs-toolkit*: release `v${{ steps.pkg.outputs.version }}` published by *${{ github.actor }}*
               — shipping to npm...
 
       # No NODE_AUTH_TOKEN: npm exchanges the GitHub OIDC token for a
@@ -148,7 +148,7 @@ jobs:
     # protection rules, so this never waits for an approval.
     environment:
       name: npm
-      url: https://www.npmjs.com/package/plain-forge/v/next
+      url: https://www.npmjs.com/package/@plainlang/rs-toolkit/v/next
     permissions:
       contents: read
       id-token: write      # OIDC token for trusted publishing
@@ -179,7 +179,7 @@ jobs:
       - name: Derive the prerelease version
         id: pre
         run: |
-          BASE="$(npm view plain-forge version)"
+          BASE="$(npm view @plainlang/rs-toolkit version)"
           if ! echo "$BASE" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "::error::latest on npm is '$BASE', which is not a plain X.Y.Z release — refusing to guess the next version"
             exit 1
@@ -198,8 +198,8 @@ jobs:
       - name: Skip if this commit was already published
         id: guard
         run: |
-          if npm view "plain-forge@${{ steps.pre.outputs.version }}" version >/dev/null 2>&1; then
-            echo "::notice::plain-forge@${{ steps.pre.outputs.version }} is already on npm — nothing to do"
+          if npm view "@plainlang/rs-toolkit@${{ steps.pre.outputs.version }}" version >/dev/null 2>&1; then
+            echo "::notice::@plainlang/rs-toolkit@${{ steps.pre.outputs.version }} is already on npm — nothing to do"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -212,7 +212,7 @@ jobs:
         run: npm version "${{ steps.pre.outputs.version }}" --no-git-tag-version --allow-same-version
 
       # `--tag next` is what keeps `latest` stable: without it npm would point
-      # `latest` at this prerelease and every `npx plain-forge` would get it.
+      # `latest` at this prerelease and every `npx @plainlang/rs-toolkit` would get it.
       - name: Publish under the `next` dist-tag
         if: ${{ steps.guard.outputs.skip == 'false' }}
         run: npm publish --access public --tag next
@@ -229,7 +229,7 @@ jobs:
             echo "| dist-tag | \`next\` |"
             echo "| \`latest\` still | \`${{ steps.pre.outputs.base }}\` |"
             echo
-            echo "Try it: \`npx plain-forge@next install\`"
+            echo "Try it: \`npx @plainlang/rs-toolkit@next install\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # End-of-run notices run in their own job: a failed Slack post fails only this
@@ -265,7 +265,7 @@ jobs:
           payload: |
             channel: ${{ vars.SLACK_CHANNEL_ID }}
             text: >-
-              *plain-forge*: `${{ github.event.release.tag_name || env.SHORT_SHA }}` halted — tests FAILED :x:. Nothing was published to npm.
+              *rs-toolkit*: `${{ github.event.release.tag_name || env.SHORT_SHA }}` halted — tests FAILED :x:. Nothing was published to npm.
               See <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|the run log>.
 
       - name: Notify Slack (release failed)
@@ -280,7 +280,7 @@ jobs:
             thread_ts: ${{ env.THREAD_TS }}
             reply_broadcast: ${{ env.THREAD_TS != 'null' }}
             text: >-
-              *plain-forge*: publishing `${{ github.event.release.tag_name }}` to npm FAILED :x:.
+              *rs-toolkit*: publishing `${{ github.event.release.tag_name }}` to npm FAILED :x:.
               See <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|the run log>.
 
       - name: Notify Slack (release published)
@@ -297,8 +297,8 @@ jobs:
             channel: ${{ vars.SLACK_CHANNEL_ID }}
             thread_ts: ${{ env.THREAD_TS }}
             text: >-
-              *plain-forge*: `v${{ needs.publish.outputs.version }}` published to npm :white_check_mark:
-              Install with `npx plain-forge@latest update`.${{ env.RELEASE_URL != '' && format(' <{0}|View release>.', env.RELEASE_URL) || (needs.linear-release.result == 'failure' || needs.linear-release.outputs.outcome == 'failure') && ' Recording it in Linear failed :warning:.' || '' }}
+              *rs-toolkit*: `v${{ needs.publish.outputs.version }}` published to npm :white_check_mark:
+              Install with `npx @plainlang/rs-toolkit@latest update`.${{ env.RELEASE_URL != '' && format(' <{0}|View release>.', env.RELEASE_URL) || (needs.linear-release.result == 'failure' || needs.linear-release.outputs.outcome == 'failure') && ' Recording it in Linear failed :warning:.' || '' }}
 
       # Success also puts a ✅ on the start notice, so the result shows in the
       # channel without another message. Needs the app's reactions:write scope.
@@ -326,7 +326,7 @@ jobs:
           payload: |
             channel: ${{ vars.SLACK_CHANNEL_ID }}
             text: >-
-              *plain-forge*: prerelease of `${{ env.SHORT_SHA }}` FAILED :x:. `latest` is unaffected.
+              *rs-toolkit*: prerelease of `${{ env.SHORT_SHA }}` FAILED :x:. `latest` is unaffected.
               See <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|the run log>.
 
       - name: Notify Slack (prerelease published)
@@ -339,8 +339,8 @@ jobs:
           payload: |
             channel: ${{ vars.SLACK_CHANNEL_ID }}
             text: >-
-              *plain-forge*: prerelease `${{ needs.prerelease.outputs.version }}` published to npm :package:
-              Try it with `npx plain-forge@next install`.
+              *rs-toolkit*: prerelease `${{ needs.prerelease.outputs.version }}` published to npm :package:
+              Try it with `npx @plainlang/rs-toolkit@next install`.
               `latest` is untouched at `${{ needs.prerelease.outputs.base }}`.
               From <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ env.SHORT_SHA }}> by *${{ github.actor }}*.
 
@@ -356,7 +356,7 @@ jobs:
           payload: |
             channel: ${{ vars.SLACK_CHANNEL_ID }}
             text: >-
-              *plain-forge*: prerelease `${{ needs.prerelease.outputs.version }}` was already on npm — nothing published.
+              *rs-toolkit*: prerelease `${{ needs.prerelease.outputs.version }}` was already on npm — nothing published.
               See <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|the run log>.
 
   # Stable releases only; pre-releases stay out of the Linear pipeline. Its own
