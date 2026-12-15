@@ -69,7 +69,7 @@ const BANNER = `██████╗ ███████╗   █████
 ╚═╝  ╚═╝╚══════╝      ╚═╝    ╚═════╝  ╚═════╝ ╚══════╝╚═╝  ╚═╝╚═╝   ╚═╝
 `;
 
-const TAGLINE = "turn ideas into ***plain specs.";
+const TAGLINE = "capture code into ***plain specs, regenerate code from specs.";
 
 function terminalHasLightBackground(env = process.env) {
   const parts = String(env.COLORFGBG ?? "").split(";");
@@ -847,7 +847,8 @@ async function cmdInstall(args) {
   console.log(`installed into ${baseDir}`);
   console.log(`  skills: ${counts.skills}`);
   console.log(`  rules:  ${counts.rules}`);
-  console.log(`  docs:   ${counts.docs}`);
+  // No docs ship today; the line comes back on its own if they ever do.
+  if (counts.docs) console.log(`  docs:   ${counts.docs}`);
   wireRules(agent, scope);
   if (!args.skipPlainParser) ensurePlainParser();
   console.log();
@@ -894,7 +895,8 @@ async function cmdUpdate(args) {
 
     console.log(`updated ${inst.agent} (${inst.scope}) → ${inst.baseDir}`);
     console.log(
-      `  skills: ${counts.skills}  rules: ${counts.rules}  docs: ${counts.docs}`,
+      `  skills: ${counts.skills}  rules: ${counts.rules}` +
+        (counts.docs ? `  docs: ${counts.docs}` : ""),
     );
     // Re-assert rules wiring (opencode.json / AGENTS.md) — installs from before
     // this feature lack it; the merge is idempotent for those that already have
@@ -1061,16 +1063,15 @@ function printNextSteps(agent) {
   console.log(
     `  1. open a project folder and start your ${agentLabel(agent)} session.`,
   );
-  console.log(`  2. invoke one of:`);
+  console.log(`  2. get the ${plain("***plain")} specs:`);
   console.log(
-    `       ${bold("forge-plain")}        — start a brand-new ${plain("***plain")} project from scratch`,
+    `       ${bold("capture")}      turn existing code into specs`,
   );
   console.log(
-    `       ${bold("init-plain-project")} — scaffold a minimal ${plain("***plain")} project to grow feature-by-feature`,
+    `       ${bold("forge-plain")}  write the specs of a new project`,
   );
-  console.log(
-    `       ${bold("add-feature")}        — add a feature to an existing ${plain("***plain")} project`,
-  );
+  console.log(`  3. regenerate the code from the specs:`);
+  console.log(`       ${bold("regenerate")}`);
   console.log();
   console.log(
     `usage guide: ${link("https://github.com/plainlang/rs-toolkit#usage")}`,
