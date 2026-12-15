@@ -767,6 +767,14 @@ describe("cli install (integration)", () => {
       .filter((e) => e.isDirectory()).length;
     assert.match(first.stdout, new RegExp(`skills:\\s+${skillDirs}\\b`));
 
+    // No docs ship, so no docs count is reported.
+    assert.doesNotMatch(first.stdout, /docs:/);
+
+    // The next steps lead with the two core skills: capture and regenerate.
+    assert.match(first.stdout, /next steps:/);
+    assert.match(first.stdout, /capture.*turn existing code into specs/);
+    assert.match(first.stdout, /regenerate the code from the specs/);
+
     // Re-installing the same agent/scope is refused.
     const again = runCli(["install", "--agent", "claude", "--scope", "project"], {
       cwd: project,
