@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 import { ensurePlainParser, isAtLeast, uvCandidates, uvInstallers } from "../bin/python-tools.mjs";
 
 const HOME = path.join(path.sep, "home", "user");
+const MIN = "0.4.0";
 const ENOENT = Object.assign(new Error("spawn ENOENT"), { code: "ENOENT" });
 
 // A fake host. `onPath` is the set of commands that resolve; `files` the set of
@@ -16,6 +17,10 @@ function fakeHost({ onPath = [], files = [], handlers = {} } = {}) {
     const key = [cmd, ...args].join(" ");
     for (const [prefix, handler] of Object.entries(handlers)) {
       if (key.startsWith(prefix)) return { status: 0, stdout: "", ...handler(host) };
+    }
+    // A plain-parser that answers --version is new enough unless a handler says otherwise.
+    if (args[0] === "--version" && /plain-parser(\.exe)?$/.test(cmd)) {
+      return { status: 0, stdout: `plain-parser ${MIN}\n` };
     }
     if (args[0] === "--help") {
       return host.onPath.has(cmd) ? { status: 0, stdout: "" } : { status: null, stdout: "", error: ENOENT };
@@ -39,11 +44,11 @@ const localUv = (exe = "uv") => path.join(HOME, ".local", "bin", exe);
 const installs = (host) => host.calls.filter((c) => c.inherit).map((c) => [c.cmd, ...c.args].join(" "));
 
 describe("ensurePlainParser", () => {
-  const NEW = { stdout: "plain-parser 0.3.0\n" };
+  const NEW = { stdout: "plain-parser 0.4.0\n" };
   // Releases before 0.3.0 have no --version: usage goes to stderr, exit 2.
   const OLD = { stdout: "", status: 2 };
 
-  test("does nothing when the installed plain-parser reads the current syntax", () => {
+  test("does nothing when the installed plain-parser is new enough", () => {
     const host = fakeHost({
       onPath: ["plain-parser"],
       handlers: { "plain-parser --version": () => NEW },
@@ -95,7 +100,7 @@ describe("ensurePlainParser", () => {
       handlers: { "uv tool install": (h) => (h.onPath.add("plain-parser"), {}) },
     });
     assert.deepEqual(ensurePlainParser(host.opts()), { status: "installed" });
-    assert.deepEqual(installs(host), ["uv tool install plain-parser"]);
+    assert.deepEqual(installs(host), [`uv tool install plain-parser>=${MIN}`]);
   });
 
   test("uses uv from ~/.local/bin when it is not on PATH", () => {
@@ -104,7 +109,7 @@ describe("ensurePlainParser", () => {
       handlers: { [`${localUv()} tool install`]: (h) => (h.onPath.add("plain-parser"), {}) },
     });
     assert.deepEqual(ensurePlainParser(host.opts()), { status: "installed" });
-    assert.deepEqual(installs(host), [`${localUv()} tool install plain-parser`]);
+    assert.deepEqual(installs(host), [`${localUv()} tool install plain-parser>=${MIN}`]);
   });
 
   test("downloads uv with Node on Linux, then installs plain-parser", () => {
@@ -119,7 +124,7 @@ describe("ensurePlainParser", () => {
     assert.match(uvInstall, /download-uv\.mjs /);
     assert.match(uvInstall, /releases\/latest\/download\/uv-x86_64-unknown-linux-musl\.tar\.gz /);
     assert.ok(uvInstall.endsWith(` ${path.join(HOME, ".local", "bin")}`), uvInstall);
-    assert.equal(ppInstall, `${localUv()} tool install plain-parser`);
+    assert.equal(ppInstall, `${localUv()} tool install plain-parser>=${MIN}`);
   });
 
   test("falls back to the shell installer when the Node download fails", () => {
@@ -136,7 +141,7 @@ describe("ensurePlainParser", () => {
     assert.match(uvInstall, /^sh -c .*curl -LsSf https:\/\/astral\.sh\/uv\/install\.sh \| sh/);
     assert.match(uvInstall, /wget -qO- https:\/\/astral\.sh\/uv\/install\.sh \| sh/);
     assert.match(uvInstall, /needs curl or wget/);
-    assert.equal(ppInstall, `${localUv()} tool install plain-parser`);
+    assert.equal(ppInstall, `${localUv()} tool install plain-parser>=${MIN}`);
   });
 
   test("uses only the shell installer on a platform with no known uv target", () => {
@@ -162,7 +167,7 @@ describe("ensurePlainParser", () => {
     const [uvInstall, ppInstall] = installs(host);
     assert.equal(uvInstall.split(" ")[0], "powershell.exe");
     assert.match(uvInstall, /irm https:\/\/astral\.sh\/uv\/install\.ps1 \| iex/);
-    assert.equal(ppInstall, `${uvExe} tool install plain-parser`);
+    assert.equal(ppInstall, `${uvExe} tool install plain-parser>=${MIN}`);
   });
 
   test("warns with the manual commands when installing uv fails", () => {
@@ -183,6 +188,33 @@ describe("ensurePlainParser", () => {
     const out = host.logs.join("\n");
     assert.match(out, /uv tool install plain-parser` failed/);
     assert.match(out, /install\.ps1/);
+  });
+
+  test("reports a freshly installed plain-parser that is too old", () => {
+    const host = fakeHost({
+      onPath: ["uv"],
+      handlers: {
+        "uv tool install": (h) => (h.onPath.add("plain-parser"), {}),
+        "plain-parser --version": () => ({ stdout: "plain-parser 0.3.0\n" }),
+      },
+    });
+    assert.deepEqual(ensurePlainParser(host.opts()), { status: "outdated" });
+    assert.match(host.logs.join("\n"), /installed, but it predates 0\.4\.0/);
+  });
+
+  test("reports a freshly installed plain-parser off PATH that is too old", () => {
+    const exe = path.join("/home/user/.local/bin", "plain-parser");
+    const host = fakeHost({
+      onPath: ["uv"],
+      handlers: {
+        "uv tool dir --bin": () => ({ stdout: "/home/user/.local/bin\n" }),
+        [`${exe} --version`]: () => ({ stdout: "plain-parser 0.3.0\n" }),
+      },
+    });
+    assert.deepEqual(ensurePlainParser(host.opts()), { status: "outdated" });
+    const out = host.logs.join("\n");
+    assert.match(out, /installed, but it predates 0\.4\.0/);
+    assert.match(out, /not on your PATH/);
   });
 
   test("tells the user to fix PATH when plain-parser lands off PATH", () => {

@@ -74,7 +74,7 @@ The integration's `.plain` module lives **inside the host codebase** (per the "a
 - **Do NOT add host files via the `add-resource` skill's default copy behavior** when that behavior would duplicate the file — point at the existing host path directly
 - **Never inline a host file's contents** into a spec
 - **Never describe a host symbol's shape from memory** — the renderer reads the linked file's bytes at its host path and that is the source of truth
-- This still obeys the broader [`linked-resources.md`](linked-resources.md) rules: a directory is not a valid link, a URL is not a valid link, a binary is not a valid link. Only the *location* changes — host files live where the host put them, not under `resources/`
+- This still obeys the broader [`linked-resources.md`](linked-resources.md) rules: a directory is not a valid link, a URL is not a valid link, a binary other than a PNG or JPEG image is not a valid link. Only the *location* changes — host files live where the host put them, not under `resources/`
 
 ### What still belongs under `resources/`
 

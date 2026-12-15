@@ -86,6 +86,10 @@ Prepare the optimal order for regenerating <TargetModule> and all its base modul
 
 Prepare a :RegenerationPlan: : List all the modules to be regenerated in the planned regeneration order in the example format from `<skill_folder>/references/regeneration-plan.md` and write it to :RegenerationPlan: file (overwrite if already exists).
 
+### Step 2.1: Linked images
+
+Open every image linked from the specs or test plain files of these modules. If you cannot see what one shows, stop the regeneration and report the link, its module and the reason. Never guess what an image shows.
+
 
 ## Step 3: Verifying the environment
 

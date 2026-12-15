@@ -53,7 +53,7 @@ All paths are relative to this `SKILL.md`.
 | `base` modules | `rules/base-modules.md` |
 | `required_concepts` | `rules/required-concepts.md` |
 | `exported_concepts` | `rules/exported-concepts.md` |
-| Linked files or `resources/` | `rules/linked-resources.md` |
+| Linked files, images (mockups, screenshots), or `resources/` | `rules/linked-resources.md` |
 | Definitions, implementation reqs, or test reqs text | `rules/bullet-continuation.md` |
 | Any `.plain` text or example | `rules/concise-specs.md` |
 | Drafting or trimming spec wording, or reviewing a spec for verbosity | `rules/concise-specs-examples.md` |
