@@ -1,7 +1,7 @@
 ---
 name: regenerate-module
 description: >-
-  Internal regeneration engine (pyro) behind the `regenerate` skill. Regenerates
+  rs-toolkit regeneration engine behind the `regenerate` skill. Regenerates
   working, tested code from a .plain module, its base modules and the modules
   it imports, in dependency order, writing implementation code to
   plain_module/code/, conformance tests to plain_module/tests/, and the target
@@ -47,10 +47,10 @@ Inputs artifacts are:
 * the test plain files of those modules, holding the test scenarios of every :plainFunctionality:.
 
 Generated artifacts are:
-* :RegenerationPlan: is a table listing all the modules for regeneration and current regeneration state. :RegenerationPlan: lives in `./.pyro/regeneration-plan.md`.
+* :RegenerationPlan: is a table listing all the modules for regeneration and current regeneration state. :RegenerationPlan: lives in `./.rs-toolkit/regeneration-plan.md`.
 * :plainImplementationCode: lives under `./plain_module/code`. Every module is regenerated into this same folder, each building on top of the previously regenerated ones.
 * :ConformanceTests: and :AcceptanceTests: live under `./plain_module/tests`.
-* Internal working files (dependencies, per-module requirements) live under `./.pyro`.
+* Internal working files (dependencies, per-module requirements) live under `./.rs-toolkit`.
 
 ### Available tools and paths
 
@@ -99,16 +99,16 @@ Gather all :plainImplementationReqs: and :plainTestReqs: from all specs of the m
 * `<python> "<skill_folder>/scripts/plain_sections.py" --include-filename impl-reqs <all specs to regenerate from>`
 * `<python> "<skill_folder>/scripts/plain_sections.py" --include-filename test-reqs <all specs to regenerate from>`
 
-Write a list of all the required dependencies for implementation and for tests into `.pyro/dependencies.md` file. Verify all the dependencies are present and update the list.
+Write a list of all the required dependencies for implementation and for tests into `.rs-toolkit/dependencies.md` file. Verify all the dependencies are present and update the list.
 
-Report with a message showing the `.pyro/dependencies.md`.
+Report with a message showing the `.rs-toolkit/dependencies.md`.
 
 
 ## Step 4: Regeneration
 
 Regenerate every module yourself - never delegate any module to a subagent, Agent/Task tool or workflow.
 
-Before regenerating the first module, create the folders `plain_module/code`, `plain_module/tests` and `.pyro` (skip any that already exist).
+Before regenerating the first module, create the folders `plain_module/code`, `plain_module/tests` and `.rs-toolkit` (skip any that already exist).
 
 Load the :RegenerationPlan: and for every module follow precisely the steps:
 
@@ -125,20 +125,20 @@ Run command to collect all the test scenarios of the <module>:
 * Repeat every warning of the script to the user.
 
 Write the lists of requirements using the helper script, where <specs> are module's spec plus the specs of its imported modules:
-* impl. reqs: `<python> "<skill_folder>/scripts/plain_sections.py" impl-reqs <specs> --output .pyro/<module>/impl-reqs.md`
-* test reqs: `<python> "<skill_folder>/scripts/plain_sections.py" test-reqs <specs> --output .pyro/<module>/test-reqs.md`
+* impl. reqs: `<python> "<skill_folder>/scripts/plain_sections.py" impl-reqs <specs> --output .rs-toolkit/<module>/impl-reqs.md`
+* test reqs: `<python> "<skill_folder>/scripts/plain_sections.py" test-reqs <specs> --output .rs-toolkit/<module>/test-reqs.md`
 Both lists hold the requirements verbatim - never paraphrase, reorder or drop any of them.
 
 ### Step 4.2: Implement code and tests
 Report with a message "Step 4.2: Implementation of <module>".
 
-All the implementation code must be put in the self-contained `plain_module/code` folder. Nothing outside of `plain_module` and `.pyro` folders can be touched during this step.
+All the implementation code must be put in the self-contained `plain_module/code` folder. Nothing outside of `plain_module` and `.rs-toolkit` folders can be touched during this step.
 
-Implement all :plainFunctionality: of <module> specs while respecting all the requirements written in `.pyro/<module>/impl-reqs.md`.
+Implement all :plainFunctionality: of <module> specs while respecting all the requirements written in `.rs-toolkit/<module>/impl-reqs.md`.
 
 Implement :UnitTests:.
 
-Implement :ConformanceTests: and :AcceptanceTests: from the test scenarios of Step 4.1, respecting the test requirements in `.pyro/<module>/test-reqs.md`:
+Implement :ConformanceTests: and :AcceptanceTests: from the test scenarios of Step 4.1, respecting the test requirements in `.rs-toolkit/<module>/test-reqs.md`:
 * Write exactly one test per test scenario from Step 4.1 into the `plain_module/tests` folder, with the scenario-id in the test name.
 * Write the :AcceptanceTests: of a :plainFunctionality: after its :ConformanceTests: pass.
 * Write no test for a :plainFunctionality: marked `> no test plain file` or `> no test scenarios`.
@@ -153,11 +153,11 @@ If any tests are failing, go back to the implementation step (4.2), debug it and
 ### Step 4.4: Reqs verification
 Report with a message "Step 4.4: Reqs verification of <module>".
 
-Read the list `.pyro/<module>/impl-reqs.md` and for every item:
+Read the list `.rs-toolkit/<module>/impl-reqs.md` and for every item:
 * Review if the implementation respects it.
 * Add checkbox with checked/unchecked status to the item.
 
-Read the list `.pyro/<module>/test-reqs.md` and for every item:
+Read the list `.rs-toolkit/<module>/test-reqs.md` and for every item:
 * Review if the :ConformanceTests: and :AcceptanceTests: respect it.
 * Add checkbox with checked/unchecked status to the item.
 

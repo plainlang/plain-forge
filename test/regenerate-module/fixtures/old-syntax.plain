@@ -1,5 +1,5 @@
 ---
-description: Fixture spec in the syntax that pyro no longer supports.
+description: Fixture spec in the syntax that the rs-toolkit regeneration engine no longer supports.
 ---
 
 ***functional specs***
