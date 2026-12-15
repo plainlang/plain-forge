@@ -11,12 +11,12 @@ description: >-
 
 ## Where specs and regenerated code lives
 
-Specs go where the governing `config.yaml` puts them (e.g. `plain/config.yaml`). If no `config.yaml` exists, propose the `plain/` folder to the user and ask for confirmation. Do not write `config.yaml` by hand, use `init-config-file` skill.
+Specs go where the governing `config.yaml` puts them (e.g. `memento/config.yaml` or `plain/config.yaml`). If no `config.yaml` exists, propose the `memento/` folder to the user and ask for confirmation. Use `init-config-file` skill to write initial `config.yaml`.
 
 - Spec modules sit in the directory of that `config.yaml`.
 - Import modules go under its `template-dir`.
 - Test plain files go under its `tests-folder`.
-- Linked resources go in `resources/` next to the modules.
+- Linked resources go in `resources/` next to the spec modules.
 - Data files the code ships or tests use (assets, templates, bundled data) are copied into `resources/` byte-for-byte.
 
 # Step 1: Define capture target
@@ -37,7 +37,7 @@ Analyze every chosen interface of capture target and note every observable effec
 
 For each interface outcome, record exactly how it is observed: return value, UI message, exception or error message, exit code and side effects. Include failure paths and partial failures. Skip internal implementation details.
 
-Document all interfaces and their observable outcomes in `.tmp/interfaces.md`.
+Document all interfaces and their observable outcomes in `.rs-toolkit/interfaces.md`.
 
 # Step 3: Prepare capture plan
 
@@ -49,7 +49,7 @@ Map code components to `.plain` specs:
 * specs are ordered by dependency along a base chain (there should be no dependency cycles)
 * the **top-level spec** last, representing the capture target as a whole
 
-Visualize this **capture plan** to the user as a composition diagram and ask for confirmation. Write it down in `.tmp/capture-plan.md`.
+Visualize this **capture plan** to the user as a composition diagram and ask for confirmation. Write it down in `.rs-toolkit/capture-plan.md`.
 
 # Step 4: Specify internal modules
 
@@ -61,7 +61,7 @@ Write the shared stack module, then every spec in the **capture plan** except th
 
 # Step 5: Specify top-level spec
 
-Read `.tmp/interfaces.md` and extract and catalog repetitive observations or examples into `resources/*` files that shall be linked to from .plain specs.
+Read `.rs-toolkit/interfaces.md` and extract and catalog repetitive observations or examples into `resources/*` files that shall be linked to from .plain specs.
 
 Write the **top-level spec**: specify all of the interfaces' functionalities of the **capture target**, building on existing internal modules through `base` and linking to any resource files as necessary. Behavior a base module already owns is referred to by its func-id, never restated. The goal is the code generated from the **top-level spec** can be a drop-in replacement for the **capture target**. Add its functionalities and their test scenarios with the same skills as in Step 4, with scenarios for every functionality and every high-level test case.
 
@@ -84,4 +84,4 @@ Also:
 2. **Test scenarios hold for the original.** Every expected result must be true of the original **when read literally**: write the assertion a renderer would produce from the scenario text and run it against the original. If it fails, the wording is ambiguous; fix it.
 3. **Specs are self-contained.** Every file or folder the specs name exists inside the spec tree.
 
-Finish with `plain-healthcheck`. Report what was captured, the coverage map, and any behavior left out.
+Finish with `plain-healthcheck` skill. Report what was captured, the coverage map, and any behavior left out.
