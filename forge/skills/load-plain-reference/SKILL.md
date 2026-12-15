@@ -25,6 +25,11 @@ the stale install as the first suspect for anything that later behaves unexpecte
 
 Skip the check on later invocations in the same session, and skip it when the network is unavailable.
 
+**Outdated fields.** `requires:` and `import:` are the outdated names of the `base:` and `imports:`
+fields. If a `.plain` file has one, stop before changing any file, tell the user which modules in the
+project have them, and rename the fields once the user agrees. Keep the values and their order. If a
+module has both the outdated and the new field, merge the entries into the new one.
+
 ## 1. Account for rules already loaded
 
 - Do not reread a rule whose full content is already present in the current context.

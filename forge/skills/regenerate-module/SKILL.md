@@ -76,7 +76,7 @@ Check every one of these modules, not only <TargetModule>, for the outdated fiel
 * when the module has only the outdated field: ``Plain syntax error: Module '<name>' uses `<old>:`, an outdated format. Rename it to `<new>:`.``
 * when it also has the new field: ``Plain syntax error: Module '<name>' declares both `<old>:` and `<new>:`. Merge the entries into `<new>:` and remove the outdated `<old>:` key.``
 
-Here `requires` is renamed to `base` and `import` to `imports`. Then tell the user to rename the fields and run regenerate again.
+Here `requires` is renamed to `base` and `import` to `imports`. Then offer to rename the fields, and run regenerate again once they are renamed.
 
 Ensure there are no loops in the dependency graph of modules. If there are, abandon the work and describe the error (loop).
 
