@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 So a change here is almost always one of: (a) editing the installer CLI, or (b) editing the instructional content under `forge/skills/` (the authoring rules live in `forge/skills/load-plain-reference/rules/`). These need different mindsets — see "Editing `forge/` content" below.
 
-`rs-toolkit` mainly *authors* `.plain` specs. It also ships pyro, a regeneration engine, as the `regenerate-module` skill in `forge/skills/regenerate-module/`: its source lives here and is edited like any other skill (no submodule, no bundling step). Users reach it through the `regenerate` skill, which also supports the separate `codeplain` engine that this repo does not contain.
+`rs-toolkit` mainly *authors* `.plain` specs. It also ships the rs-toolkit regeneration engine as the `regenerate-module` skill in `forge/skills/regenerate-module/`: its source lives here and is edited like any other skill (no submodule, no bundling step). Users reach it through the `regenerate` skill, which also supports the separate `codeplain` engine that this repo does not contain.
 
 ## Commands
 
@@ -87,4 +87,4 @@ Other constraints the rules enforce (see `forge/skills/load-plain-reference/rule
 
 ## Memory / persistent context
 
-- Generated artifacts and project scratch (`plain_modules/`, `test_scripts/`, `*.yaml`, env files) are gitignored. The codeplain engine writes everything it generates under `plain_modules/<module>/`: `code/` for implementation and unit tests, `tests/` for conformance tests (one folder per functional spec). pyro (`regenerate-module`) uses a different layout: `plain_module/code/` and `plain_module/tests/` shared by all modules, a final copy in `dist/`, and working files in `.pyro/`. The rules and the other skills describe only the codeplain layout.
+- Generated artifacts and project scratch (`plain_modules/`, `test_scripts/`, `*.yaml`, env files) are gitignored. The codeplain engine writes everything it generates under `plain_modules/<module>/`: `code/` for implementation and unit tests, `tests/` for conformance tests (one folder per functional spec). The rs-toolkit regeneration engine (`regenerate-module`) uses a different layout: `plain_module/code/` and `plain_module/tests/` shared by all modules, a final copy in `dist/`, and working files in `.rs-toolkit/`. The rules and the other skills describe only the codeplain layout.

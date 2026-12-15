@@ -291,14 +291,15 @@ It names a functionality that is gone.
         bad("the stale file and its func-id are named in the error",
             err.decode("utf-8", "replace"))
 
-    # 6. The syntax pyro no longer supports: a nested block, or bullets with no func-id.
+    # 6. The syntax the rs-toolkit regeneration engine no longer supports: a nested block, or
+    # bullets with no func-id.
     assert_rc("a nested acceptance tests block exits 1", 1, OLD_SYNTAX)
     if b"nested ***acceptance tests***" in run(OLD_SYNTAX)[2]:
         ok("the nested block is named in the error")
     else:
         bad("the nested block is named in the error")
     bullets = module(tmp, "bullets", """---
-description: Functional specs as bullets, the shape pyro no longer supports.
+description: Functional specs as bullets, the shape the rs-toolkit regeneration engine no longer supports.
 ---
 
 ***functional specs***

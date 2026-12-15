@@ -33,7 +33,7 @@ From then on you change the specs and regenerate. The next two sections apply to
 
 ### Regenerate the project from the specs
 
-`regenerate` builds the code and the tests from a `.plain` module. It uses pyro, the regeneration engine included in rs-toolkit, so there is nothing else to install.
+`regenerate` builds the code and the tests from a `.plain` module. It uses the built-in regeneration engine.
 
 ## Installation
 
@@ -161,14 +161,14 @@ For a lighter start, invoke `init-plain-project` and then add features one by on
 
 Pass the top module, the one that no other module uses as its `base`. `forge-plain` names it when it finishes.
 
-`regenerate` runs pyro, the open-source regeneration engine included in rs-toolkit. pyro runs inside your agent. It regenerates the module and every module it depends on, in dependency order, and writes:
+`regenerate` runs the built-in regeneration engine. It is open source and runs inside your agent. It regenerates the module and every module it depends on, in dependency order, and writes:
 
 - the code and the unit tests to `plain_module/code/`
 - the conformance tests to `plain_module/tests/`
 - the final output to `dist/`
-- its working files to `.pyro/`
+- its working files to `.rs-toolkit/`
 
-pyro is updated together with rs-toolkit. If [codeplain](https://codeplain.ai) is installed too, `regenerate` asks which engine to use.
+The regeneration engine is updated together with rs-toolkit. If [codeplain](https://codeplain.ai) is installed too, `regenerate` asks which engine to use.
 
 ### Debug
 
@@ -241,7 +241,7 @@ pyro is updated together with rs-toolkit. If [codeplain](https://codeplain.ai) i
 | Skill | Description |
 |-------|-------------|
 | `load-plain-reference` | Load the authoring rules the current task needs |
-| `regenerate-module` | The pyro engine. Always run it through `regenerate` |
+| `regenerate-module` | The built-in regeneration engine. Always run it through `regenerate` |
 
 ## Repository structure
 
@@ -249,7 +249,7 @@ pyro is updated together with rs-toolkit. If [codeplain](https://codeplain.ai) i
 
 ```
 forge/
-  skills/                    # all skills, including pyro (regenerate-module)
+  skills/                    # all skills, including the regeneration engine (regenerate-module)
   rules/                     # rs-toolkit.md, the pointer to load-plain-reference
 
 bin/
@@ -264,7 +264,7 @@ test/
   cli.test.mjs               # tests for the CLI
   python-tools.test.mjs      # tests for the uv and plain-parser step
   regenerate-module.test.mjs # runs the Python suites below from npm test
-  regenerate-module/         # Python tests for pyro's scripts
+  regenerate-module/         # Python tests for the regeneration engine's scripts
 ```
 
 Run the tests with `npm test`. Releases are described in [RELEASING.md](RELEASING.md).

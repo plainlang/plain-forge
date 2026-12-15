@@ -29,9 +29,10 @@
 # from sh, PowerShell and cmd alike. Output is written as bytes to keep it UTF-8 with LF
 # endings on every platform.
 #
-# Exit: 0 ok (missing or empty test plain files only warn), 1 a spec in the syntax pyro no
-#       longer supports, a malformed func-id, a test plain file bound to no functionality, an
-#       unreadable file or an unwritable --output path, 2 usage error.
+# Exit: 0 ok (missing or empty test plain files only warn), 1 a spec in the syntax the
+#       rs-toolkit regeneration engine no longer supports, a malformed func-id, a test plain
+#       file bound to no functionality, an unreadable file or an unwritable --output path,
+#       2 usage error.
 
 import os
 import re
@@ -138,8 +139,9 @@ def func_ids(spec):
     for line, plain in zip(lines, outside):
         if plain and plain_sections.marker_name(line) == "acceptance tests":
             error(
-                "%s holds a nested ***acceptance tests*** block. pyro supports the current "
-                "syntax only: every functionality is a `# <func-id>` heading and its scenarios "
+                "%s holds a nested ***acceptance tests*** block. The rs-toolkit "
+                "regeneration engine supports the current syntax only: every "
+                "functionality is a `# <func-id>` heading and its scenarios "
                 "live in a test plain file under %s/." % (spec, TESTS_FOLDER)
             )
             return None
@@ -160,8 +162,9 @@ def func_ids(spec):
 
     if not found:
         error(
-            "%s has no `# <func-id>` heading in ***functional specs***. pyro supports the "
-            "current syntax only: every functionality is a `# <func-id>` heading and its "
+            "%s has no `# <func-id>` heading in ***functional specs***. The rs-toolkit "
+            "regeneration engine supports the current syntax only: every "
+            "functionality is a `# <func-id>` heading and its "
             "scenarios live in a test plain file under %s/." % (spec, TESTS_FOLDER)
         )
         return None
