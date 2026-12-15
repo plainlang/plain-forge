@@ -1,294 +1,270 @@
 # rs-toolkit
 
-Rs-toolkit (regenerative software toolkit) is a toolkit for working with [∗∗∗plain](https://plainlang.org) projects from inside your AI coding agent of choice — Claude Code, Codex, ForgeCode, OpenCode, and any other agent that reads from a standard skills directory. Rs-toolkit ships skills, rules, and docs that turn a conversation into complete `.plain` spec files, then keeps maintaining them across the lifetime of the project. Production-ready code is then regenerated from the specs by a ***plain regeneration engine.
+rs-toolkit (regenerative software toolkit) brings regenerative software to your AI coding agent.
+
+In regenerative software the specs are the source of truth. The code is regenerated from them and never edited by hand. rs-toolkit gives your agent two core abilities:
+
+- **Capture**: turn existing code into [***plain](https://plainlang.org) specs.
+- **Regenerate**: turn the specs into working, tested code.
+
+It also helps you write new specs and keep them healthy. It works with Claude Code, Codex, GitHub Copilot, ForgeCode, OpenCode and any agent that reads a standard skills directory.
 
 ## What rs-toolkit does
 
-Rs-toolkit is organized around four kinds of work, each with its own entry-point skill (and a long tail of supporting skills behind it).
+rs-toolkit is a set of skills that your agent runs. Start with the path that fits your project.
 
-### 1. Bootstrap a new project
+### Brownfield: make existing code regenerative
 
-Pick whichever entry point matches how much upfront design you want:
+1. `capture` reads a part of your codebase (a component, a layer or the whole app) and writes the specs and test scenarios for it.
+2. `regenerate` rebuilds the code from those specs. The goal is a drop-in replacement for the original.
 
-- **`forge-plain`** — full end-to-end interview. One question at a time, immediate writes to disk, covers product → tech stack → testing → validation in four phases. Produces a complete `.plain` project with `config.yaml`, test scripts, and a passing `plain-healthcheck` before handing off.
-- **`init-plain-project`** — lightweight scaffold. Asks only about the project's technology stack, project kind, and whether conformance testing is on; emits a template module, a stub top-level module, the testing scripts, and a `config.yaml`. No interview, no specs — pair it with `add-feature` to grow the project feature by feature.
+From then on you change the specs and regenerate. The next two sections apply to a captured project too.
 
-### 2. Grow an existing project
+### Greenfield: set up a new project
 
-- **`add-feature`** — takes a feature request in plain English and runs the same one-question-at-a-time loop that `forge-plain` uses, scoped to a single feature against an existing `.plain` file.
-- **Per-section authoring skills** — `add-functional-spec`, `add-functional-specs`, `add-implementation-requirement`, `add-test-requirement`, `add-concept`, `add-test-scenarios`, `add-resource`, `add-template`. Each enforces the relevant ***plain syntax rules (concept uniqueness, complexity limits, bullet syntax, linked-resource constraints, …) so hand-authoring doesn't drift from the language. `add-test-scenarios` writes the test plain file of a functionality — by convention `tests/<module>/<func-id>.plain` — with the conformance and acceptance scenarios the regeneration engine implements, and nothing else.
-- **Module-management skills** — `create-import-module`, `create-module-with-base`, `refactor-module`, `consolidate-concepts` for restructuring as the project grows.
+- `forge-plain` interviews you one question at a time about the product, the tech stack and the testing. It writes complete specs, the test scripts and `config.yaml`.
+- `init-plain-project` is the quick option. It scaffolds an empty project with no interview, and you add features one by one with `add-feature`.
 
-### 3. Validate and maintain
+### Validate and maintain the specs
 
-- **`plain-healthcheck`** — the verification gate. Inventories every `.plain` module, validates every `config.yaml`, parses every top module with [`plain-parser`](https://github.com/plainlang/plain-parser), and checks every module against the ***plain rules. Returns `PASS` / `FAIL` with a numbered punch-list when something is broken.
-- **`init-config-file`** — assembles the canonical `config.yaml` per part of a project from the decisions made during interviewing.
-- **`check-plain-env`** — probes the host machine for everything the project needs (language toolchains, external services, system binaries, drivers) and emits a `PASS` / `WARN` / `FAIL` report with OS-specific install commands.
-- **`analyze-func-specs`** / **`analyze-if-func-spec-too-complex`** / **`break-down-func-spec`** / **`resolve-spec-conflict`** — the spec-quality toolchain that runs behind `add-feature` and `forge-plain` but can also be invoked directly when reviewing or refactoring.
+- `add-feature` adds one feature to an existing project.
+- `plain-healthcheck` checks that the project is ready to regenerate. It returns `PASS` or `FAIL` with a list of fixes.
+- `debug-specs` traces a bug in the generated code back to the spec that caused it and fixes the spec.
 
-### 4. Debug and test
+### Regenerate the project from the specs
 
-- **`debug-specs`** — when the regenerated app misbehaves, this traces the generated code back to the spec that caused it and fixes the spec (never the generated code).
-- **`regenerate`**: the entry point for regenerating code from specs. Detects the installed ***plain regeneration engines, asks which one to use when there is more than one, and runs it. See [Regenerating code](#regenerating-code).
-- **`implement-unit-testing-script`** / **`implement-conformance-testing-script`** / **`implement-prepare-environment-script`** — generate the per-language testing scripts that the regeneration engine and you both invoke. New languages can be added by these skills without touching any other part of the project.
+`regenerate` builds the code and the tests from a `.plain` module. It uses pyro, the regeneration engine included in rs-toolkit, so there is nothing else to install.
 
-Each skill operates on the same one-question-at-a-time, write-immediately, refine-through-follow-ups loop. Specs land on disk after every answer; later answers fix earlier writes in place. There is no batched interview, no "I'll gather context first," and no hand-authored functional specs — every new spec goes through the authoring skills so the complexity and conflict checks actually run.
-
-## Getting Started
-
-Rs-toolkit ships as a set of skills, rules, and docs that plug into your AI coding tool of choice. Install it once, then invoke `forge-plain` (or `add-feature` to add a feature to an existing ***plain project) from any project.
-
-### Install with `npx @plainlang/rs-toolkit install`
-
-The one and only way to install rs-toolkit. It works for every supported runtime and ships **all** rs-toolkit content (skills, rules, **and** docs).
+## Installation
 
 ```bash
 npx @plainlang/rs-toolkit install
 ```
 
-This prompts you to pick an agent and a scope using an arrow-key menu. You can also pass both flags non-interactively:
+`install` asks for an agent and a scope. You can also pass both as flags:
 
 ```bash
 npx @plainlang/rs-toolkit install --agent claude --scope project
 ```
 
-`install` also installs [`plain-parser`](https://pypi.org/project/plain-parser/), the Python CLI that `plain-healthcheck` uses to validate `.plain` files. It installs it with [uv](https://docs.astral.sh/uv/), installing uv first if it is missing, on Linux, macOS and Windows alike. On Linux and macOS uv is downloaded by Node itself, so it also works in minimal Docker images without curl, wget or CA certificates; uv then fetches a Python for plain-parser if the host has none. uv puts plain-parser in `~/.local/bin`, which may not be on your `PATH` yet — `install` prints the `export PATH=…` line to add it. If plain-parser is already on your `PATH`, `install` checks that it is 0.3.0 or newer, the first release that reads the current syntax, and upgrades an older one with `uv tool upgrade plain-parser`; `update` does the same. Pass `--skip-plain-parser` to leave both alone.
+| `--agent` | Project dir | Global dir |
+|-----------|-------------|------------|
+| `claude` | `.claude/` | `~/.claude/` |
+| `codex` | `.agents/` | `~/.agents/` |
+| `copilot` | `.agents/` | `~/.agents/` |
+| `forgecode` | `.forge/` | `~/forge/` |
+| `opencode` | `.opencode/` | `~/.config/opencode/` |
+| `universal` | `.agents/` | `~/.agents/` |
 
-**Agent options:**
+| `--scope` | Installs into |
+|-----------|---------------|
+| `project` | the current folder, for this project only |
+| `global` | your home directory, for every project |
 
-| `--agent` | Installs into (project · global) | Use when |
-|-----------|---------------|----------|
-| `claude` | `.claude/` · `~/.claude/` | You use Claude Code |
-| `codex` | `.agents/` · `~/.agents/` | You use the OpenAI Codex CLI |
-| `copilot` | `.agents/` · `~/.agents/` | You use GitHub Copilot |
-| `forgecode` | `.forge/` · `~/forge/` | You use ForgeCode |
-| `opencode` | `.opencode/` · `~/.config/opencode/` | You use OpenCode |
-| `universal` | `.agents/` · `~/.agents/` | You want a runtime-neutral layout that any agent reading from `.agents/` can pick up |
-
-> **Why several agents share `.agents/`.** Codex and GitHub Copilot both discover skills from
-> `.agents/skills` (`~/.agents/skills` globally), which is also the runtime-neutral `universal`
-> layout. ForgeCode instead reads `.forge/skills` (`~/forge/skills` globally). The manifest records
-> which agent label you chose so `update` and `uninstall` report it correctly.
-
-**Scope options:**
-
-| `--scope` | Installs into | Use when |
-|-----------|---------------|----------|
-| `project` | the agent's project dir in the current working directory | You want rs-toolkit in just this project |
-| `global` | the agent's user-level dir in your home directory | You want rs-toolkit available in every project on the machine |
-
-(See the per-agent table above for the exact project/global directory each agent uses — a few diverge from the plain `~/<dir>` pattern, e.g. OpenCode global is `~/.config/opencode/` and ForgeCode global is `~/forge/`.)
-
-Each install writes three subfolders under the chosen directory:
+`install` writes these into the agent directory:
 
 ```
 <agent-dir>/
-  skills/    # every rs-toolkit skill; the spec-writing rules ship in skills/load-plain-reference/rules/
-  rules/     # rs-toolkit.md, a short pointer to load-plain-reference (see "How the rules get applied" below)
-  docs/      # shared reference docs
+  skills/                    # every rs-toolkit skill
+  rules/rs-toolkit.md        # a short pointer to the load-plain-reference skill
+  .rs-toolkit/manifest.json  # the list of files rs-toolkit wrote
 ```
 
-#### How the rules get applied per agent
+`install` refuses to run when rs-toolkit is already in the target directory. Use `update` instead.
 
-The `skills/` are discovered natively by every supported agent. The spec-writing rules ship inside the
-`load-plain-reference` skill, which loads only the rules relevant to the current task and skips rules
-already present in context — so a session pays for the rules its task needs, not for the whole rule
-set. The installed `rules/` dir holds only `rs-toolkit.md`, a short pointer telling the agent to
-invoke `load-plain-reference` when it works on `.plain` files. Each agent picks that pointer up as
-follows:
+`install` also installs [`plain-parser`](https://pypi.org/project/plain-parser/), the tool `plain-healthcheck` uses to validate `.plain` files. It uses [uv](https://docs.astral.sh/uv/) and installs uv first if it is missing. plain-parser lands in `~/.local/bin`. If that folder is not on your `PATH`, `install` prints the line to add. rs-toolkit needs plain-parser 0.3.0 or newer, and `install` and `update` upgrade an older one. Pass `--skip-plain-parser` to skip this step.
 
-| Agent | How rules are applied |
-|-------|-----------------------|
-| **Claude Code** | Native — Claude Code auto-loads `.claude/rules/*.md`. The pointer carries `paths: "**/*.plain"` frontmatter, so it loads only once Claude reads or edits a `.plain` file. No extra wiring. |
-| **OpenCode** | OpenCode doesn't auto-load a `rules/` dir; it reads globs from the `instructions` array in `opencode.json`. Rs-toolkit **merges** a rules glob there — `.opencode/rules/*.md` (project, written to `./opencode.json`) or the absolute `~/.config/opencode/rules/*.md` (global, written to `~/.config/opencode/opencode.json`; absolute because OpenCode doesn't expand `~`). |
-| **ForgeCode** | Rs-toolkit also appends a fenced managed pointer block to `AGENTS.md`: repo-root `./AGENTS.md` for project installs or `~/forge/AGENTS.md` globally. |
-| **Codex / GitHub Copilot / Universal** | No extra instruction file is generated. Their discovered `load-plain-reference` skill loads applicable files from `.agents/skills/load-plain-reference/rules/` when needed. |
+### How the rules get applied per agent
 
-When rs-toolkit touches `opencode.json` or ForgeCode's `AGENTS.md`, it merges into existing content
-and leaves unrelated configuration intact. `uninstall` removes only rs-toolkit's glob or block.
+The rules for writing `.plain` files ship inside the `load-plain-reference` skill. It loads only the rules the current task needs. `rules/rs-toolkit.md` tells the agent to invoke that skill when it works on `.plain` files.
 
-`install` refuses to run if rs-toolkit is already present at the target directory — it prints a message pointing you at `update` and exits non-zero. Use `update` (below) to refresh an existing install.
+| Agent | How the pointer is picked up |
+|-------|------------------------------|
+| Claude Code | Loaded automatically from `.claude/rules/` when Claude reads or edits a `.plain` file. |
+| OpenCode | rs-toolkit adds a rules glob to the `instructions` array in `opencode.json` (`./opencode.json` or `~/.config/opencode/opencode.json`). |
+| ForgeCode | rs-toolkit adds a marked pointer block to `AGENTS.md` (`./AGENTS.md` or `~/forge/AGENTS.md`). |
+| Codex, GitHub Copilot, universal | Nothing extra. The agent finds the `load-plain-reference` skill on its own. |
 
-#### Updating an existing install
+rs-toolkit merges into an existing `opencode.json` or `AGENTS.md` and leaves the rest of the file intact. `uninstall` removes only its own glob or block.
+
+### Update
 
 ```bash
 npx @plainlang/rs-toolkit@latest update
 ```
 
-`update` auto-detects every rs-toolkit install in the current folder and in your home directory (across all agent layouts) and refreshes each one in place — no agent/scope prompts. For each install it compares the version recorded in the manifest against the version you're running: if the package version did not increase, it leaves that install untouched and tells you it's already up to date. Unlike `install`, it also **prunes** files that were removed from the package (e.g. a deleted skill) by consulting a manifest (`<agent-dir>/.rs-toolkit/manifest.json`) that records exactly which files rs-toolkit wrote. Your own skills and any third-party skills sharing the same directory are never in that manifest, so they are never touched.
+`update` finds every rs-toolkit install in the current folder and in your home directory and refreshes each one. An install that is already up to date is left alone.
 
-Each deprecated file is confirmed individually before it's deleted — you'll see its path and a `[y/N]` prompt. Denied files stay on disk and remain tracked, so the next `update` re-offers them. Pass `--yes` (or `-y`) to remove all deprecated files without prompting (useful in CI); when there's no interactive terminal and `--yes` is not given, nothing is deleted.
+`update` also removes files that rs-toolkit no longer ships. It asks before it deletes each one. Pass `--yes` to skip the questions. Without a terminal and without `--yes`, nothing is deleted. It only ever removes files listed in the manifest, so your own skills and third-party skills are never touched.
 
-Installs that predate the manifest (anyone who installed before this feature existed) have no manifest to read. `update` still finds them by their skill footprint: if the `forge-plain`, `add-feature`, `debug-specs`, and `load-plain-reference` skills are all present in an agent directory, it's treated as an rs-toolkit install. Such installs are refreshed without pruning (overwrite-only), and gain a manifest going forward so later updates can prune.
+An old install without a manifest is refreshed without removing anything, and gets a manifest for later updates.
 
-Installs made by `plain-forge`, this package's former name, are migrated by `update` whatever their version. The files `plain-forge` wrote and rs-toolkit no longer ships (`rules/plain-forge.md`, the `check-forge-version` skill) are pruned like any other deprecated file, the manifest moves from `.plain-forge/` to `.rs-toolkit/`, and ForgeCode's `AGENTS.md` block is replaced by the current one. `uninstall` removes such an install too.
-
-#### Removing an install
+### Uninstall
 
 ```bash
 npx @plainlang/rs-toolkit uninstall
 ```
 
-`uninstall` reads the install manifest (`<agent-dir>/.rs-toolkit/manifest.json`) and deletes **exactly** the files rs-toolkit wrote, then the manifest itself, then removes its rules wiring (the `opencode.json` glob or the `AGENTS.md` pointer block, for the relevant agents), then any directory left empty (including the agent directory). Your own skills and third-party content are never in the manifest, so they are never touched.
-
-By default it removes **every** agent layout in the **project** scope (the current folder). Narrow it with flags:
+`uninstall` deletes exactly the files in the manifest, the rules wiring and any directory left empty. By default it removes every agent's install in the current folder. Narrow it with `--agent <name>`, or use `--scope global` for your home directory:
 
 ```bash
 npx @plainlang/rs-toolkit uninstall --agent claude --scope global
 ```
 
-| Flag | Default | Values |
-|------|---------|--------|
-| `--agent` | `*` (all agents) | `claude`, `codex`, `copilot`, `forgecode`, `opencode`, `universal`, or `*` |
-| `--scope` | `project` | `project` (cwd) or `global` (home directory) |
+An install without a manifest is not removed, because rs-toolkit cannot tell which files are its own. Run `update` first, then `uninstall`.
 
-If an install has **no manifest** (e.g. one that predates manifests), `uninstall` cannot tell which files are rs-toolkit's, so it refuses to delete anything: it prints an error, lists the directories to clean up by hand, and exits non-zero. Refresh such an install with `update` first (which writes a manifest going forward), then `uninstall`.
+### Migrating from plain-forge
+
+rs-toolkit was previously named `plain-forge`. To migrate an old install, run:
+
+```bash
+npx @plainlang/rs-toolkit@latest update
+```
+
+`update` refreshes the install, removes the files that no longer ship and moves the manifest from `.plain-forge/` to `.rs-toolkit/`.
 
 ## Usage
 
 ### Prerequisites
 
-1. Open your project folder and start a session in your favorite AI coding agent (Claude Code, OpenCode, Codex, …).
-2. Make sure the rs-toolkit skills are available in that session.
-3. Make sure [`plain-parser`](https://pypi.org/project/plain-parser/) is installed. `plain-healthcheck` uses it to validate `.plain` files. `npx @plainlang/rs-toolkit install` installs it for you; otherwise run `uv tool install plain-parser` or `pipx install plain-parser` (Python 3.11 or newer). Rs-toolkit needs plain-parser 0.3.0 or newer; `npx @plainlang/rs-toolkit update` upgrades an older one, or run `uv tool upgrade plain-parser`.
+1. Open your project folder in your AI coding agent.
+2. Check that the rs-toolkit skills are available in the session.
+3. For `plain-healthcheck`: plain-parser 0.3.0 or newer. `install` sets it up. To install it yourself, run `uv tool install plain-parser`.
+4. For `regenerate`: Python 3.8 or newer.
 
-### Starting a new project
+### Capture an existing project
 
-1. Invoke `forge-plain` to launch the structured QA workflow.
-2. Answer the questions. Rs-toolkit writes the `.plain` files for you as you go through the four phases.
-3. Regenerate the code (see [Regenerating code](#regenerating-code) below).
+1. Invoke `capture` and name what to capture: a component, a layer or the whole app.
+2. Confirm the capture plan. It shows the modules rs-toolkit is going to write.
+3. rs-toolkit writes the specs and the test scenarios.
+4. [Regenerate](#regenerate) the code.
 
-### Starting a new project — incremental workflow
+### Start a new project
 
-If you'd rather skip the full upfront interview and build the specs feature-by-feature, use this lighter loop:
+1. Invoke `forge-plain`.
+2. Answer the questions. rs-toolkit writes the `.plain` files as you go.
+3. [Regenerate](#regenerate) the code.
 
-1. Invoke `init-plain-project`. It asks just for the project's technology stack, the project kind, and whether conformance testing is enabled, then scaffolds the project skeleton: `template/stack.plain` with the project's `***implementation reqs***` and `***test reqs***`, a stub top-level `<project>.plain` (frontmatter only — no functional specs, no concepts), the unit-test script, an optional conformance-test script, an optional prepare-environment script, and a `config.yaml` wired to whichever scripts were generated. The project is not validated.
-2. From there, either:
-   - **Converse with the agent.** Just describe the next feature in plain English; the agent will invoke `add-feature` for you and run its one-question-at-a-time loop until the feature is on disk.
-   - **Invoke `add-feature` manually** whenever you want to drive the loop yourself.
-3. Repeat step 2 for each feature you want to add. The specs grow incrementally and `plain-healthcheck` is run as the final automated step of every `add-feature` pass.
-4. Regenerate the code (see [Regenerating code](#regenerating-code) below).
+For a lighter start, invoke `init-plain-project` and then add features one by one.
 
-### Adding a feature to an existing project
+### Add a feature
 
-1. Invoke `add-feature`.
-2. Describe the feature in plain English. Rs-toolkit runs the same **ask → author → review** loop scoped to that feature and updates the relevant `.plain` file(s).
-3. Regenerate the code (see [Regenerating code](#regenerating-code)).
+1. Invoke `add-feature`, or describe the feature to your agent.
+2. Answer the questions. rs-toolkit updates the specs and runs `plain-healthcheck`.
+3. [Regenerate](#regenerate) the code.
 
-### Regenerating code
-
-Once your `.plain` files are ready (and `plain-healthcheck` is green), regenerate the code with the `regenerate` skill, passing it the final module in the dependency chain. Rs-toolkit names that module at the end of Phase 4.
+### Regenerate
 
 ```
 /regenerate <module>.plain
 ```
 
-`regenerate` picks the regeneration engine: the only one installed, or the one you choose when several are. It knows two regeneration engines: pyro and [codeplain](https://codeplain.ai).
+Pass the top module, the one that no other module uses as its `base`. `forge-plain` names it when it finishes.
 
-#### Regenerate with pyro
+`regenerate` runs pyro, the open-source regeneration engine included in rs-toolkit. pyro runs inside your agent. It regenerates the module and every module it depends on, in dependency order, and writes:
 
-Rs-toolkit ships pyro, an open-source regeneration engine that runs inside your AI coding agent. `regenerate` invokes it for you. It resolves the target's base modules and import modules, regenerates them in dependency order, and writes:
+- the code and the unit tests to `plain_module/code/`
+- the conformance tests to `plain_module/tests/`
+- the final output to `dist/`
+- its working files to `.pyro/`
 
-- implementation code and unit tests to `plain_module/code/`
-- conformance tests to `plain_module/tests/`
-- the target module's final output to `dist/`
-- its working files (plan, dependencies, scenarios, requirement lists) to `.pyro/`
+pyro is updated together with rs-toolkit. If [codeplain](https://codeplain.ai) is installed too, `regenerate` asks which engine to use.
 
-pyro needs **Python 3.8 or newer** on the machine and nothing else. `npx @plainlang/rs-toolkit@latest update` updates pyro along with the rest of rs-toolkit.
+### Debug
 
-### Debugging specs
+1. Invoke `debug-specs` and describe the bug or the failing test.
+2. rs-toolkit traces the problem back to the spec that caused it and fixes the spec.
+3. [Regenerate](#regenerate) the code.
 
-Hit a bug in the regenerated app, a failing test, or behavior that doesn't match what you specified?
+> **Important:** Never edit the generated code or tests. The next regeneration overwrites them. Fix the spec and regenerate.
 
-1. Invoke `debug-specs`. Rs-toolkit reads the generated code in `plain_modules/` (and the failing tests, if any), traces the issue back to the responsible `.plain` spec, and diagnoses the root cause — **ambiguous spec**, **missing spec**, **conflicting specs**, **incorrect spec**, or a **missing implementation req**.
-2. Rs-toolkit applies the fix in the `.plain` file(s) only and summarizes what changed.
-3. Regenerate the code (see [Regenerating code](#regenerating-code)).
+## Available skills
 
-> **Important:** Never edit generated output under `plain_modules/` directly — neither the code in `plain_modules/<module>/code/` nor the conformance tests in `plain_modules/<module>/tests/`. Your changes will be overwritten on the next regeneration. Always fix the spec and regenerate.
+### Core workflow
 
+| Skill | Description |
+|-------|-------------|
+| `capture` | Turn existing code into specs |
+| `regenerate` | Regenerate code from a `.plain` module |
+| `forge-plain` | Guided interview that writes the specs of a new project |
+| `init-plain-project` | Scaffold an empty project, no interview |
+| `add-feature` | Add one feature to an existing project |
+| `debug-specs` | Trace a bug back to the specs and fix them |
 
-## Repository Structure
+### Spec authoring
 
-Rs-toolkit keeps a single canonical source of truth under `forge/`. The `rs-toolkit install` CLI copies that content straight into whichever agent directory you choose — there is no build step and no generated, committed output to keep in sync.
+| Skill | Description |
+|-------|-------------|
+| `add-functional-spec` | Add one functional spec |
+| `add-functional-specs` | Add several functional specs in one pass |
+| `add-implementation-requirement` | Add an implementation requirement |
+| `add-test-requirement` | Add a test requirement |
+| `add-concept` | Define a concept |
+| `add-test-scenarios` | Write the test scenarios of a functionality |
+| `add-resource` | Link an external file (schema, API spec) to a spec |
+| `add-template` | Create or include a reusable Liquid template |
+
+### Modules
+
+| Skill | Description |
+|-------|-------------|
+| `create-import-module` | Create a shared module of definitions and requirements |
+| `create-module-with-base` | Create a module that builds on another module |
+| `refactor-module` | Split a large module into smaller ones |
+| `consolidate-concepts` | Move scattered concepts into one shared module |
+
+### Validation and quality
+
+| Skill | Description |
+|-------|-------------|
+| `plain-healthcheck` | Check that the project is ready to regenerate |
+| `analyze-func-specs` | Find conflicts in a batch of specs |
+| `analyze-2-func-specs` | Legacy: check two specs for a conflict |
+| `analyze-if-func-spec-too-complex` | Check a spec against the 200-line limit |
+| `break-down-func-spec` | Split a spec that is too complex |
+| `resolve-spec-conflict` | Resolve a conflict between two specs |
+| `resolve-section-ownership` | Move each fact to the section that owns it |
+
+### Setup and environment
+
+| Skill | Description |
+|-------|-------------|
+| `init-config-file` | Write the project's `config.yaml` |
+| `check-plain-env` | Check the machine for the tools the project needs |
+| `check-rs-toolkit-version` | Check that rs-toolkit is up to date |
+| `implement-unit-testing-script` | Generate the unit-test script for a language |
+| `implement-conformance-testing-script` | Generate the conformance-test script for a language |
+| `implement-prepare-environment-script` | Generate the one-time setup script for a language |
+
+### Internal
+
+| Skill | Description |
+|-------|-------------|
+| `load-plain-reference` | Load the authoring rules the current task needs |
+| `regenerate-module` | The pyro engine. Always run it through `regenerate` |
+
+## Repository structure
+
+`forge/` is the single source of truth. The CLI copies it into the agent directory as it is. There is no build step.
 
 ```
-forge/                       # canonical content, copied verbatim on install
-  skills/                    # all skills used during spec writing, plus pyro's `regenerate-module`
-  rules/                     # spec-writing rules (installed as workspace instructions)
+forge/
+  skills/                    # all skills, including pyro (regenerate-module)
+  rules/                     # rs-toolkit.md, the pointer to load-plain-reference
 
 bin/
-  cli.mjs                    # the `rs-toolkit` CLI — `install` and `update` commands
-  python-tools.mjs           # installs or upgrades uv + plain-parser during `install` and `update` (until plain-parser ships on npm)
-  download-uv.mjs            # downloads uv with Node's fetch, for hosts without curl/wget or CA certificates
+  cli.mjs                    # the CLI: install, update, uninstall
+  python-tools.mjs           # installs or upgrades uv and plain-parser
+  download-uv.mjs            # downloads uv on hosts without curl or wget
 
 scripts/
   deploy.sh                  # publishes a release to npm from a workstation
 
 test/
-  cli.test.mjs               # tests for the install / update CLI
-  python-tools.test.mjs      # tests for the uv + plain-parser install step
-  regenerate-module.test.mjs # runs the Python suites below as part of `npm test`
-  regenerate-module/         # Python tests for pyro's scripts (`npm run test:regenerate-module`)
-
-package.json                 # ships only `bin/cli.mjs`, `bin/python-tools.mjs`, `bin/download-uv.mjs` and `forge/` to npm
+  cli.test.mjs               # tests for the CLI
+  python-tools.test.mjs      # tests for the uv and plain-parser step
+  regenerate-module.test.mjs # runs the Python suites below from npm test
+  regenerate-module/         # Python tests for pyro's scripts
 ```
 
-On `install`, the CLI reads `forge/skills` and `forge/rules` and writes them into the chosen agent directory (`.claude/`, `.agents/` for Codex/Copilot/universal, `.forge/`, or `.opencode/` — see the per-agent table above for global-scope paths), recording every file it wrote in `<agent-dir>/.rs-toolkit/manifest.json` so `update` can later refresh and prune precisely. For agents that need it, it also wires the rules pointer into `opencode.json` or ForgeCode's `AGENTS.md` (see [How the rules get applied per agent](#how-the-rules-get-applied-per-agent)).
-
-## Available Skills
-
-### Core Workflow
-
-| Skill | Description |
-|-------|-------------|
-| `forge-plain` | End-to-end QA interview that produces complete `.plain` spec files for a new project |
-| `init-plain-project` | Lightweight project initializer — scaffolds `template/stack.plain` (impl + test reqs), a stub top-level module, the testing scripts, and `config.yaml`. No functional specs, no concepts, no validation. Pair with `add-feature` to grow the project feature-by-feature. |
-| `add-feature` | Interview the user about a single feature, then write all the specs for it |
-| `regenerate` | Entry point for regeneration: detects the installed ***plain regeneration engines, asks which one to use when there is more than one, and regenerates the code from a `.plain` module. See [Regenerating code](#regenerating-code). |
-| `regenerate-module` | Internal: the pyro regeneration engine that `regenerate` runs. Hidden from slash commands; always go through `regenerate`. |
-
-### Spec Authoring
-
-| Skill | Description |
-|-------|-------------|
-| `add-functional-spec` | Add a single feature spec to `***functional specs***` |
-| `add-functional-specs` | Add multiple feature specs to `***functional specs***` in one pass (same per-spec checks as `add-functional-spec`) |
-| `add-implementation-requirement` | Add a non-functional requirement to `***implementation reqs***` |
-| `add-test-requirement` | Add a testing requirement to `***test reqs***` |
-| `add-concept` | Define a new concept in `***definitions***` |
-| `add-test-scenarios` | Write or update the test plain file of a functionality (by convention `tests/<module>/<func-id>.plain`): conformance scenarios for its expected use and, when asked, acceptance scenarios for its unexpected use, in plain English |
-| `add-resource` | Link an external file (schema, API spec) to a spec |
-| `add-template` | Create or include a reusable Liquid template |
-
-### Module Management
-
-| Skill | Description |
-|-------|-------------|
-| `create-import-module` | Create a shared template module (definitions + reqs, no functional specs) |
-| `create-module-with-base` | Create a module that builds on a previously built module |
-| `refactor-module` | Split a large module into smaller modules connected via a base chain |
-| `capture` | Turn an existing piece of this codebase (functionality, layer, component, or module) into ***plain specs |
-| `consolidate-concepts` | Gather scattered concept definitions into a single shared import module |
-
-### Analysis and Quality
-
-| Skill | Description |
-|-------|-------------|
-| `init-config-file` | Build / finalize the project's `config.yaml` file(s) from the decisions made in Phase 3. Knows the full set of valid keys, refuses to write secrets or per-invocation options, and produces one config per part of the project. Run at the end of `forge-plain` (just before `plain-healthcheck`) and any time the testing surface changes. |
-| `plain-healthcheck` | Verification gate: validates every `config.yaml`, confirms each `*-script` field points at a real file in `test_scripts/`, runs `plain-parser check` on every top module, and checks every module and test plain file against the rules. Run whenever anything in the project is finalized — at the end of `forge-plain`, at the end of `add-feature`, after `debug-specs`, and after any single-skill edit that touches what the regeneration engine reads. |
-| `check-plain-env` | Read the project's `.plain` files, `test_scripts/`, `config.yaml`(s), and `resources/`, then probe the host for every requirement **the package manager can't install**: language toolchains (`python` + `pip`, `node` + `npm`, JDK + `mvn`, Go, Rust, .NET, etc.), external services (Postgres, Redis, Docker, ...), system binaries that language packages wrap (`ffmpeg`, `tesseract`, `pdftoppm`, browser binaries, ...), hardware / drivers / accelerators (NVIDIA driver → CUDA toolkit → cuDNN → framework-sees-GPU chain), credential env vars, and `plain-parser`. Does **not** probe individual language packages — `pip install -r requirements.txt` (and equivalents) handle those when the test scripts run. Emits a `PASS` / `WARN` / `FAIL` report with OS-specific install commands for any gaps. Read-only — never installs anything. Run on first-time setup, before regenerating on a new machine, after adding a new tech to a project, or any time `command not found` shows up in test output. |
-| `analyze-if-func-spec-too-complex` | Check if a spec exceeds the 200-line complexity limit |
-| `analyze-func-specs` | Check a batch of specs (2+) against each other in one call and return every conflicting pair |
-| `analyze-2-func-specs` | Legacy: check exactly two specs for conflicts (prefer `analyze-func-specs`) |
-| `break-down-func-spec` | Split an overly complex spec into smaller specs (each ≤ 200 LOC) |
-| `resolve-section-ownership` | Move each fact to the section that owns it — splits a bullet carrying several kinds of fact, and relocates a misplaced one the regeneration engine is silently ignoring |
-| `resolve-spec-conflict` | Resolve a conflict between two functional specs |
-
-### Debugging and Testing
-
-| Skill | Description |
-|-------|-------------|
-| `debug-specs` | Investigate a bug by tracing generated code back to specs and fixing only the `.plain` files |
-| `implement-unit-testing-script` | Generate a per-language unit-test runner (`run_unittests_<lang>.sh` / `.ps1`) |
-| `implement-conformance-testing-script` | Generate a per-language conformance-test runner; picks the install-inline or activate-only variant based on whether `prepare_environment_<lang>` exists |
-| `implement-prepare-environment-script` | Generate a per-language one-time setup script (`prepare_environment_<lang>.sh` / `.ps1`) that stages the build and pre-warms dependencies so conformance tests start cold; reconciles any existing conformance script to remove its now-redundant install step |
+Run the tests with `npm test`. Releases are described in [RELEASING.md](RELEASING.md).
