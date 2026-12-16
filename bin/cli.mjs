@@ -263,28 +263,45 @@ function readPkgVersion() {
   }
 }
 
-// Compare two dotted numeric versions. Returns 1 if a > b, -1 if a < b, 0 if
-// equal, or null when either version is not purely numeric (e.g. "unknown").
+// The version package.json carries in the repository. A published package gets
+// its real version in the release workflow, so this one means the package did
+// not come from npm: a git branch or a local checkout.
+const DEV_VERSION = "0.0.0-dev";
+
+// Compare two versions. Returns 1 if a > b, -1 if a < b, 0 if equal, or null
+// when they cannot be ordered: a version that is not dotted numbers (e.g.
+// "unknown"), or two different prereleases of the same release. A prerelease
+// ("1.0.21-next.a3f9c21") is below its own release ("1.0.21") and above every
+// earlier one.
 function compareVersions(a, b) {
-  const parse = (v) => String(v).split(".").map(Number);
+  const parse = (v) => {
+    const [base, ...rest] = String(v).split("-");
+    const nums = base.split(".").map(Number);
+    return nums.some(Number.isNaN) ? null : { nums, pre: rest.join("-") };
+  };
   const pa = parse(a);
   const pb = parse(b);
-  if (pa.some(Number.isNaN) || pb.some(Number.isNaN)) return null;
-  const len = Math.max(pa.length, pb.length);
+  if (!pa || !pb) return null;
+  const len = Math.max(pa.nums.length, pb.nums.length);
   for (let i = 0; i < len; i++) {
-    const x = pa[i] ?? 0;
-    const y = pb[i] ?? 0;
+    const x = pa.nums[i] ?? 0;
+    const y = pb.nums[i] ?? 0;
     if (x > y) return 1;
     if (x < y) return -1;
   }
-  return 0;
+  if (pa.pre === pb.pre) return 0;
+  if (!pa.pre) return 1;
+  if (!pb.pre) return -1;
+  return null;
 }
 
 // An install is up to date when the package version did not increase over the
 // version recorded in its manifest. Indeterminate versions ("unknown", or a
 // missing manifest version) are never treated as up to date, so the refresh
-// proceeds rather than silently skipping.
+// proceeds rather than silently skipping. The same goes for DEV_VERSION on
+// either side: it says nothing about which commit the content came from.
 function isUpToDate(installedVersion, currentVersion) {
+  if (installedVersion === DEV_VERSION || currentVersion === DEV_VERSION) return false;
   const cmp = compareVersions(currentVersion, installedVersion);
   return cmp !== null && cmp <= 0;
 }
@@ -1160,6 +1177,7 @@ export {
   toPosix,
   readPkgVersion,
   compareVersions,
+  DEV_VERSION,
   isUpToDate,
   copyTreeTracked,
   writeContent,
