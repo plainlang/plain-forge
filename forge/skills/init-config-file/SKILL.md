@@ -49,7 +49,8 @@ These keys reflect choices made in Phase 3 of `forge-plain`:
 
 | Key | Type | Default | When to include |
 |---|---|---|---|
-| `unittests-script` | path (string) | — | **Required.** Every project gets a unit-test runner. A relative path resolves against the config file's directory. |
+| `unittests-script` | path (string) | — | The unit-test runner script. Its path resolves against the config file's directory. |
+| `unittests-command` | list of strings | — | A command for Pyro to run directly in a temporary copy of the build, for example `["go", "test", "./..."]`. Set exactly one of this key and `unittests-script`. |
 | `conformance-tests-script` | path (string) | — | Include when the user opted into conformance testing in Phase 3. |
 | `tests-folder` | path (string) or list of paths | — | Include whenever `conformance-tests-script` is set. `plain-parser` and the renderer read test plain files only from these folders and have no default; use `tests`. A relative path resolves against the config file's directory. |
 | `prepare-environment-script` | path (string) | — | Include only when both (a) the user opted into a prepare-environment script and (b) `conformance-tests-script` is also set. Setting prepare without conformance is a hard `plain-healthcheck` failure. |
@@ -85,7 +86,7 @@ Before emitting anything, state the planned split to the user (e.g. "I'll emit `
 For each part:
 
 1. Start from an empty key set.
-2. Add `unittests-script: test_scripts/run_unittests_<lang>.<sh|ps1>` — required. If the script doesn't exist yet, stop and tell the caller to run `implement-unit-testing-script` first.
+2. Preserve or add the chosen unit-test runner. For a direct command with Pyro, add `unittests-command` as an argument list with a nonblank executable name first. For a script, add `unittests-script` with its path. If the chosen script is missing, use `implement-unit-testing-script` first.
 3. If the part has a conformance script on disk → add `conformance-tests-script: …` and `tests-folder: tests` (or the folder the user keeps test plain files in).
 4. If the part has a prepare-environment script on disk → first verify `conformance-tests-script` is also being added; if not, stop and surface this to the user (offer to either generate the missing conformance script via `implement-conformance-testing-script` or drop the prepare-environment script).
 5. If the project has shared templates → add `template-dir: template` (or whatever path the user used).
@@ -143,7 +144,7 @@ Tell the caller exactly which file(s) were written and invoke `plain-healthcheck
 ## Validation Checklist
 
 - [ ] One `config.yaml` exists per part of the system (single-stack → root; multi-part → per part).
-- [ ] Every `config.yaml` has at minimum `unittests-script`.
+- [ ] Every `config.yaml` sets exactly one of `unittests-script` and `unittests-command`.
 - [ ] Every `*-script` value points at a file that exists on disk.
 - [ ] No `config.yaml` declares `prepare-environment-script` without also declaring `conformance-tests-script`.
 - [ ] Every `config.yaml` that declares `conformance-tests-script` also declares `tests-folder`.
