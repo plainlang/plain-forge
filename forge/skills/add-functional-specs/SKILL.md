@@ -1,123 +1,83 @@
 ---
 name: add-functional-specs
 description: >-
-  Add multiple functional specs to the ***functional specs*** section of a
-  ***plain spec file in a single batch. Use whenever more than one new
-  functional spec is being added — whether the user explicitly asks, or
-  another skill/workflow (e.g. forge-plain, add-feature) needs to author
-  several specs in one pass. Bulk-writing or hand-authoring functional
-  specs without invoking this skill is forbidden; for adding a single spec,
-  use add-functional-spec instead.
+  The only way to add functional specs to a ***plain spec file, one or many;
+  hand-authoring them is forbidden. Checks each spec against the 200-LOC limit
+  and for conflicts, inserts it, then runs add-test-scenarios. Also splits a
+  spec that is too complex and resolves conflicting specs. Use when a
+  functional spec is added, split, or in conflict.
 ---
 
 # Add Functional Specs
 
 **Load the rules first.** Before you read, edit, or write any `.plain` file, invoke the `load-plain-reference` skill and read the rule files it routes you to. Skip this only if `load-plain-reference` already ran in this conversation.
 
-## When to Use
+`func-specs.md`, `semantic-ids.md` and `concise-specs.md` own the shape, voice, func-ids, ordering, complexity limit and wording of a functional spec. This skill holds only the procedure that makes every new spec pass the two checks before it lands in the file.
 
-- The user asks for several functional specs to be added in one go (e.g. "add these three specs", "spec out this feature in a few bullets").
-- A higher-level skill or workflow (`forge-plain`, `add-feature`, `debug-specs`) needs to author a tight group of related specs.
-- Anywhere you would otherwise be tempted to write more than one functional spec without running per-spec analysis.
-
-If you only need to add a single spec, use the `add-functional-spec` skill instead. Either way, **never** edit the `***functional specs***` section by hand — every new entry must go through one of these two skills so the complexity and conflict checks actually run.
+One spec or a batch, the steps are the same. Every entry under `***functional specs***` goes through them.
 
 ## Workflow
 
-This skill is `add-functional-spec` applied **one spec at a time, in order**, with no shortcuts. The batch never escapes per-spec rigor.
+1. **Find the target `.plain` file.** Ask the user when it is ambiguous.
+2. **Read the context.** The whole file, plus every module reached through `base` and `imports`: definitions, implementation reqs and all functional specs.
+3. **Draft every spec, in the order they will appear.** Nothing is inserted yet.
+   - Pick each func-id first; it must be unique in the module and in the batch.
+   - A concept a draft uses must exist in `***definitions***` before the spec does. Add a missing one per `definitions.md`.
+   - Run the review pass of `concise-specs.md` over every draft.
+4. **Take the drafts one at a time, in order:**
+   1. Run the **complexity check**. If the draft is too complex, split it per `references/break-down.md`, put the replacements in its place in the list, and restart this step on the first replacement.
+   2. Run the **conflict check** on one set: the draft, every existing functional spec in the file and its base chain, and every spec of this batch already inserted. Resolve each conflicting pair per `references/conflicts.md`, then check the touched specs again until no pair conflicts.
+   3. Insert the draft as a `# <func-id>` heading and its body, one blank line after the previous functionality. Append at the end. Insert higher only when an existing spec has to come after it.
+5. **Read the file again.** Confirm placement, order and syntax.
+6. **Write the test scenarios.** When conformance tests are enabled for the module, invoke `add-test-scenarios` once per inserted functionality, in order. Skip this when the calling skill runs `add-test-scenarios` itself.
 
-1. **Identify the target `.plain` file.** If ambiguous, ask the user.
-2. **Read the entire file** to understand existing definitions, implementation reqs, and all current functional specs (including those reachable via `imports` / `base`).
-3. **Draft all the specs you intend to add**, in the chronological order they should appear, each with its own func-id per `semantic-ids.md`, unique in the module and within the batch. Keep the drafts in a working list — nothing is inserted yet. Run the review pass in `concise-specs.md` over every draft before continuing; trim each to the shortest wording that keeps every fact.
-4. **For each drafted spec, in order:**
-   1. **Analyze complexity.** Run `analyze-if-func-spec-too-complex` on the spec. If the verdict is `TOO COMPLEX`, run `break-down-func-spec`, replace the entry in the working list with the resulting smaller specs (preserving order), and restart this step on the first of the replacements.
-   2. **Check for conflicts.** Run `analyze-func-specs` **once** with this single input set:
-      - the new spec, plus
-      - every existing functional spec in the file and its base chain, plus
-      - every spec from this batch that has already been inserted.
+## Complexity check
 
-      The batched analyzer returns every conflicting pair in one call — do **not** loop over pairs invoking a per-pair analyzer. For each conflicting pair it reports, run `resolve-spec-conflict`. Apply the resolution — which may revise the new spec, an existing spec, or both — then re-run `analyze-func-specs` once over the touched set until the verdict is `COMPATIBLE`.
-   3. **Append the spec** to the `***functional specs***` section as a `# <func-id>` heading followed by its body. Specs are chronological; the new entry goes at the end (unless an earlier existing spec must come *after* it — in that rare case, insert at the correct position).
-5. **Read the file again** to confirm correct placement, ordering, and syntax for the full batch.
-6. **Write the test plain files.** When conformance tests are enabled for the module, invoke `add-test-scenarios` once per inserted functionality, in order.
+Estimate the code the draft implies, on top of what the earlier specs already built. The limit and the first-spec bootstrap cost are defined in `func-specs.md`.
 
-Order matters: each new spec is inserted only after its complexity and conflict checks pass, so subsequent specs in the batch are always checked against an already-validated file.
+Signals. One alone decides nothing; several together mean too complex:
 
-## Rules
+- It describes more than one independently testable behavior (create, edit, delete and archive in one spec).
+- It introduces new constructs (data structures, UI components, endpoints): 0 to 1 is fine, 2 to 3 is borderline, 4 or more is too complex.
+- It has several conditional paths, modes or special cases.
+- It bundles the core behavior with a cross-cutting concern: retries, pagination, caching, logging, error handling.
+- It describes a whole screen: several interactive elements, layout and state transitions.
+- It needs multi-step transformations, joins or aggregations across entities.
+- It implies a technical component (engine, parser, scheduler, layout algorithm, state machine, sync mechanism). The component's code counts, not just the glue that calls it.
+- It is the first spec of a root module with no `base`: add the bootstrap cost.
 
-All the rules from `add-functional-spec` apply per individual spec. They are restated here so this skill is self-contained.
+Then estimate the changed lines: new files, functions, data model changes, UI components, unit tests, error paths, imports and boilerplate, plus any implied component. An estimate above about 150 lines is too complex; the rest is headroom for boilerplate.
 
-### Complexity Limit (per spec)
+The outcome is one of two: the draft fits, or it is split. Never write a LOC estimate into the spec.
 
-Each functional spec must imply a **maximum of 200 changed lines of code**. If a spec is too large, use `break-down-func-spec` to split it into multiple smaller, independent specs. Do not include LOC estimates in the spec text.
+## Conflict check
 
-### Chronological Ordering
+Check the whole set in one pass. Never ask for one check per pair.
 
-Specs are rendered incrementally, top to bottom. The renderer has **no knowledge of future specs** — only previously rendered specs are in context.
-- A new spec can reference behavior defined by earlier specs.
-- A new spec **cannot** assume anything about specs that come after it.
-- Order the batch so that each spec only depends on specs that precede it. If two new specs would otherwise reference each other, the dependent one comes second.
+1. Order the set chronologically. Name each spec by its func-id, `<module>:<func-id>` when the set spans modules.
+2. Compare every pair that shares a concept or a subject. Skip the rest.
+3. A pair conflicts when a single implementation cannot satisfy both, or when the regeneration engine could reasonably read it that way:
 
-### Language Agnosticism
+| Kind | Example |
+|---|---|
+| Direct contradiction | sorted by name ascending, and sorted by creation date descending, for the same response |
+| State or data | `:TaskList:` is initially empty, and `:TaskList:` holds a default `:Task:` on first load |
+| Silent override | credentials are validated with an API key, and later with OAuth 2.0 |
+| Scope ambiguity | "all `:Resource:` items are returned", and "only active `:Resource:` items are returned" |
+| Incompatible constraints | two fixed values for the same concept in the same situation |
 
-Write in terms of behavior, concepts, and domain logic — not implementation constructs. Avoid language-specific types, generics syntax, framework annotations, or other constructs tied to a particular language or framework. General technical terms (null values, JSON types, HTTP status codes) are fine. Language-specific guidance belongs in `***implementation reqs***`.
+A later spec that refines an earlier one under a stated condition (`:BatchSize:` is 100; `:BatchSize:` is 50 for a `:Resource:` with attachments) does not conflict.
 
-### No Conflicts (full coverage via one batched call per spec)
+## Other entry points
 
-The new specs must not contradict each other **and** must not contradict any existing functional spec. Conflicting specs are the most costly outcome. The conflict check must cover:
-- every (new × existing) pair, and
-- every (new × new) pair within the batch.
+- **Split an existing spec.** When the user asks, or when a regeneration engine reports a functional spec as too complex, follow `references/break-down.md`.
+- **Resolve a conflict between existing specs.** When the user reports one, or when the conformance tests of a functionality that passed start failing after a later one is regenerated, follow `references/conflicts.md`.
+- **Check existing specs.** Run the conflict check over the whole `***functional specs***` section and its base chain, and report the conflicting pairs by func-id.
+- **Reword an existing spec.** Its func-id stays. Run both checks on the new text, then invoke `add-test-scenarios` for it.
 
-That coverage is achieved by running `analyze-func-specs` **once per spec being inserted**, with the new spec plus every existing spec plus every already-inserted spec from this batch passed in as a single set. The batched analyzer lists every conflicting pair in one call — do not invoke a pair-by-pair analyzer. If ambiguity exists, add explicit detail to eliminate any conflicting interpretation. For each conflicting pair the batched analyzer reports, use the `resolve-spec-conflict` skill to diagnose and fix it before proceeding.
+## Pitfalls
 
-### Disambiguation (per spec)
-
-Each functional spec must be unambiguous — the renderer should have only one reasonable interpretation. If the statement line is not enough to fully disambiguate the behavior, add `- ` bullets or sentences under it. The detail clarifies the statement; it does not introduce separate functionality. Even with the detail, the spec must still imply ≤ 200 LOC.
-
-```plain
-***functional specs***
-
-# send-message
-A :User: can send a :Message: to a :Conversation:.
-- A :Message: must have non-empty content.
-- The :Message: is appended to the end of the :Conversation:.
-- All :Participant: members of the :Conversation: can see the new :Message:.
-```
-
-
-### Deterministic Interface
-
-Specs must be detailed enough that a developer can use the built software without reading the generated code. All external interfaces must be explicit — REST endpoint paths and HTTP methods, CLI command names and arguments, file formats, message schemas, etc. Never leave interface details up to the renderer's discretion.
-
-### Encapsulation
-
-Functionality must be self-contained in the spec text. Base modules pass on their functional specs, not their implementation reqs, so do not rely on implementation reqs to convey behavior — they won't be visible in downstream modules.
-
-## Test Scenarios
-
-After the batch has been inserted, invoke `add-test-scenarios` once per inserted functionality, in order. It writes each functionality's test plain file under the folder that `tests-folder` names in the governing `config.yaml`, and sets the key first when it is missing. Do this per spec, not as part of the bulk pass.
-
-## Anti-Patterns
-
-- **Don't skip per-spec checks because the batch "feels" small.** Even two specs require two complexity checks and a batched conflict check that includes both new specs.
-- **Don't fall back to pair-by-pair conflict analysis.** Use `analyze-func-specs` with the full relevant set once per inserted spec — not `analyze-2-func-specs` across every pair.
-- **Don't run all complexity checks first and all conflict checks last.** Interleave them per spec, as described in the Workflow — a failed complexity check earlier would otherwise waste later conflict checks.
-- **Don't insert every spec first and then analyze.** A bad spec already in the file pollutes subsequent conflict analyses.
-- **Don't fall back to hand-authoring** because there are "a lot" of specs to add. The right answer is more analyzer calls, not fewer.
-- **Don't use this skill for a single spec.** Use `add-functional-spec` — it's the same checks without the bulk bookkeeping.
-
-## Validation Checklist
-
-- [ ] Every spec in the batch implies ≤ 200 lines of code changes (verified via `analyze-if-func-spec-too-complex`)
-- [ ] No conflict between any new spec and any existing spec (verified via batched `analyze-func-specs` calls)
-- [ ] No conflict between any two new specs in the batch (covered by the same batched `analyze-func-specs` calls)
-- [ ] Every conflicting pair the batched analyzer reported was resolved via `resolve-spec-conflict` before the batch completed
-- [ ] All specs written in language-agnostic terms (no language/framework specifics)
-- [ ] All external interfaces explicit (endpoint paths, methods, CLI args, formats, etc.)
-- [ ] All referenced `:Concepts:` are defined in `***definitions***`
-- [ ] Sentences are short, clear, and unambiguous
-- [ ] Every spec trimmed per `concise-specs.md`: nothing obvious, no rationale, no uncheckable adjectives or hedges, plain words throughout
-- [ ] No redundancy with existing specs or within the batch
-- [ ] Specs placed in correct chronological positions
-- [ ] Every func-id follows `semantic-ids.md` and is unique in the module and within the batch
-- [ ] `add-test-scenarios` was invoked for every inserted functionality when conformance tests are enabled
+- Inserting a spec before both checks pass. A bad spec in the file distorts every later conflict check.
+- Running all complexity checks first and all conflict checks last. Interleave them per spec.
+- Skipping a check because the batch is small or large. Each spec gets both, every time.
+- Fixing a conflict by wording alone when the two requirements truly contradict. Ask the user which behavior wins.
