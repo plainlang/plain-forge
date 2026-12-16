@@ -42,7 +42,7 @@ const SIGNATURE_SKILLS = [
 
 // The install this script is executing from, found by walking up its own path
 // rather than trusting cwd:
-//   <baseDir>/skills/check-rs-toolkit-version/scripts/check-rs-toolkit-version.mjs
+//   <baseDir>/skills/load-plain-reference/scripts/check-rs-toolkit-version.mjs
 // Without this, running the script from its own directory (the natural reading
 // of "node scripts/check-rs-toolkit-version.mjs") would scan the skill folder as if
 // it were a project root and report NONE while sitting inside a live install.

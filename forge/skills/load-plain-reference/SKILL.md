@@ -4,7 +4,8 @@ description: >-
   Loads the applicable ***plain authoring rules and operational references for the current task.
   Covers section ownership, concepts, func-ids, test plain files, modules, resources, integrations, rendering, and testing
   without loading unrelated guidance. Use when authoring, editing, reviewing,
-  or debugging .plain files, or before invoking another skill that reads or writes .plain content.
+  or debugging .plain files, before invoking another skill that reads or writes .plain content,
+  or when asked whether rs-toolkit is up to date.
 ---
 
 # Load the ***plain reference
@@ -14,16 +15,18 @@ this `SKILL.md`, are the source of truth for `.plain` syntax and authoring const
 restate or override them.
 
 **First, confirm the rules about to be loaded are current.** On the first invocation of this skill in
-a session, invoke `check-rs-toolkit-version` before loading any rule file. A stale rs-toolkit ships stale
-rules, so every routing decision below inherits its verdict.
+a session, before loading any rule file, run the bundled script from the project root:
 
-If that skill reports a stale or unconfirmed install, tell the user clearly that **authoring on an
-outdated rs-toolkit is not recommended** and ask them to run `npx @plainlang/rs-toolkit update` before
-continuing — the rules routed to below may not match what the current regeneration engine expects.
-Give them the choice rather than blocking: if they decline, continue with the rules on disk and treat
-the stale install as the first suspect for anything that later behaves unexpectedly.
+`node "<folder of this SKILL.md>/scripts/check-rs-toolkit-version.mjs"`
 
-Skip the check on later invocations in the same session, and skip it when the network is unavailable.
+Skip it on later invocations in the same session and when the network is unavailable. Also run it
+when the user asks whether rs-toolkit is up to date. The first line of its output is the verdict:
+
+| Verdict | Do |
+|---|---|
+| `PASS` | Continue. Never suggest an update for an install it lists as `DEV`: that one comes from a git branch or a local checkout. |
+| `FAIL`, `WARN` | Relay the report. Say that authoring on an outdated rs-toolkit is not recommended, and ask the user to run `npx @plainlang/rs-toolkit update`. If the report lists a `DEV` install, warn that the update replaces it with the latest release. Never run the update yourself. If the user declines, continue with the rules on disk and treat the stale install as the first suspect for anything that later behaves unexpectedly. |
+| `ERROR`, `NONE` | Say that the version could not be checked, and continue. |
 
 **Outdated fields.** `requires:` and `import:` are the outdated names of the `base:` and `imports:`
 fields. If a `.plain` file has one, stop before changing any file, tell the user which modules in the
@@ -43,7 +46,7 @@ All paths are relative to this `SKILL.md`.
 | Task or content | Rule files |
 |---|---|
 | New module, file skeleton, section placement, or comments | `rules/module-structure.md` |
-| Moving facts between sections (see `resolve-section-ownership`) | `rules/module-structure.md`, plus the rule file of each section involved |
+| Moving facts between sections (see `plain-healthcheck`) | `rules/module-structure.md`, plus the rule file of each section involved |
 | Definitions or concept usage | `rules/definitions.md` |
 | Functional specs | `rules/func-specs.md`, `rules/semantic-ids.md` |
 | Test plain files or scenarios | `rules/test-plain-files.md`, `rules/semantic-ids.md` |
