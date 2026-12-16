@@ -21,7 +21,7 @@ The consequence, so it doesn't surprise anyone: **`package.json` on `main` never
 real version.** It says `0.0.0-dev`, a placeholder. The tag and the registry are
 authoritative. The placeholder also marks a package that did not come from npm (a git
 branch or a local checkout): `update` always refreshes an install whose version it is, and
-`check-rs-toolkit-version` reports that install as `DEV` instead of stale.
+the version check that `load-plain-reference` runs reports that install as `DEV` instead of stale.
 
 ## Cutting a release
 

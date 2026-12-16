@@ -22,13 +22,13 @@ From then on you change the specs and regenerate. The next two sections apply to
 
 ### Greenfield: set up a new project
 
-- `forge-plain` interviews you one question at a time about the product, the tech stack and the testing. It writes complete specs, the test scripts and `config.yaml`.
-- `init-plain-project` is the quick option. It scaffolds an empty project with no interview, and you add features one by one with `add-feature`.
+- `forge-plain` runs a short interview about the product, the tech stack and the testing. It writes complete specs, the test scripts and `config.yaml`.
+- `forge-plain` also has a quick scaffold mode. It writes an empty project with no interview, and you add features one by one with `add-feature`.
 
 ### Validate and maintain the specs
 
-- `add-feature` adds one feature to an existing project.
-- `plain-healthcheck` checks that the project is ready to regenerate. It returns `PASS` or `FAIL` with a list of fixes.
+- `add-feature` changes the specs of an existing project: a feature, a concept, a requirement, a linked resource or the module layout.
+- `plain-healthcheck` checks that the project and the machine are ready to regenerate. It returns `PASS` or `FAIL` with a list of fixes.
 - `debug-specs` traces a bug in the generated code back to the spec that caused it and fixes the spec.
 
 ### Regenerate the project from the specs
@@ -145,7 +145,7 @@ npx @plainlang/rs-toolkit@latest update
 2. Answer the questions. rs-toolkit writes the `.plain` files as you go.
 3. [Regenerate](#regenerate) the code.
 
-For a lighter start, invoke `init-plain-project` and then add features one by one.
+For a lighter start, ask `forge-plain` for a quick scaffold and then add features one by one.
 
 ### Add a feature
 
@@ -186,62 +186,29 @@ The regeneration engine is updated together with rs-toolkit. If [codeplain](http
 |-------|-------------|
 | `capture` | Turn existing code into specs |
 | `regenerate` | Regenerate code from a `.plain` module |
-| `forge-plain` | Guided interview that writes the specs of a new project |
-| `init-plain-project` | Scaffold an empty project, no interview |
-| `add-feature` | Add one feature to an existing project |
+| `forge-plain` | Short interview that writes the specs of a new project, or a quick scaffold with no interview |
+| `add-feature` | Change the specs of an existing project: a feature, a concept, a requirement, a resource or the module layout |
 | `debug-specs` | Trace a bug back to the specs and fix them |
+| `plain-healthcheck` | Check that the project and the machine are ready to regenerate |
 
-### Spec authoring
+### Building blocks
+
+The core skills call these. You can also invoke them directly.
 
 | Skill | Description |
 |-------|-------------|
-| `add-functional-spec` | Add one functional spec |
-| `add-functional-specs` | Add several functional specs in one pass |
-| `add-implementation-requirement` | Add an implementation requirement |
-| `add-test-requirement` | Add a test requirement |
-| `add-concept` | Define a concept |
+| `add-functional-specs` | Add functional specs, check them against the 200-line limit and for conflicts, split or resolve them |
 | `add-test-scenarios` | Write the test scenarios of a functionality |
-| `add-resource` | Link an external file (schema, API spec) to a spec |
-| `add-template` | Create or include a reusable Liquid template |
-
-### Modules
-
-| Skill | Description |
-|-------|-------------|
-| `create-import-module` | Create a shared module of definitions and requirements |
-| `create-module-with-base` | Create a module that builds on another module |
-| `refactor-module` | Split a large module into smaller ones |
-| `consolidate-concepts` | Move scattered concepts into one shared module |
-
-### Validation and quality
-
-| Skill | Description |
-|-------|-------------|
-| `plain-healthcheck` | Check that the project is ready to regenerate |
-| `analyze-func-specs` | Find conflicts in a batch of specs |
-| `analyze-2-func-specs` | Legacy: check two specs for a conflict |
-| `analyze-if-func-spec-too-complex` | Check a spec against the 200-line limit |
-| `break-down-func-spec` | Split a spec that is too complex |
-| `resolve-spec-conflict` | Resolve a conflict between two specs |
-| `resolve-section-ownership` | Move each fact to the section that owns it |
-
-### Setup and environment
-
-| Skill | Description |
-|-------|-------------|
+| `implement-test-scripts` | Generate the unit-test, conformance-test and prepare-environment scripts for a language |
 | `init-config-file` | Write the project's `config.yaml` |
-| `check-plain-env` | Check the machine for the tools the project needs |
-| `check-rs-toolkit-version` | Check that rs-toolkit is up to date |
-| `implement-unit-testing-script` | Generate the unit-test script for a language |
-| `implement-conformance-testing-script` | Generate the conformance-test script for a language |
-| `implement-prepare-environment-script` | Generate the one-time setup script for a language |
 
 ### Internal
 
 | Skill | Description |
 |-------|-------------|
-| `load-plain-reference` | Load the authoring rules the current task needs |
+| `load-plain-reference` | Load the authoring rules the current task needs, and check that rs-toolkit is up to date |
 | `regenerate-module` | The built-in regeneration engine. Always run it through `regenerate` |
+
 
 ## Repository structure
 
