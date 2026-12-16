@@ -78,13 +78,14 @@ The verdict is the **first line of stdout**, and it is also the exit code:
 
 | Exit | Verdict | Meaning |
 |---|---|---|
-| 0 | `PASS` | Every install found is at the latest version. |
+| 0 | `PASS` | No install found is behind the latest version. |
 | 1 | `FAIL` | At least one install is behind the latest version. |
-| 2 | `WARN` | Installs found, but at least one version is indeterminate (no manifest, or a prerelease). |
+| 2 | `WARN` | Installs found, but at least one version is indeterminate (no manifest, or an unreadable version). |
 | 3 | `ERROR` | The latest version could not be resolved from npm. |
 | 4 | `NONE` | No install found in any candidate directory. |
 
-Per-install statuses are `CURRENT`, `STALE`, `UNMANAGED` (a pre-manifest install — `update` adopts
+Per-install statuses are `CURRENT`, `STALE`, `DEV` (installed from a git branch or a local checkout,
+so it is not compared with npm), `UNMANAGED` (a pre-manifest install — `update` adopts
 it and writes a manifest going forward), or `INDETERMINATE`.
 
 Each install is labelled with its scope: `self` is the install this skill is running from, `project`
@@ -95,6 +96,9 @@ is one found in the current working directory, and `global` is one under the hom
 Relay the verdict to the user, then act on it:
 
 - **`PASS`** — state the installed version and that it is current. Stop. Do not suggest an update.
+  For a `DEV` install, say it comes from a git branch or a local checkout and was not compared with
+  npm. Never suggest `npx @plainlang/rs-toolkit update` for it: that replaces the branch content
+  with the latest release.
 - **`FAIL`** or **`WARN`** — do not report this as a passing aside. Lead with the recommendation,
   name each affected install by agent, scope, and path, give the installed version and the latest
   version, and **ask the user directly to update before continuing**:
@@ -112,6 +116,11 @@ Relay the verdict to the user, then act on it:
   Add that a single `update` run covers every install across both scopes, prunes files that no longer
   ship, and never touches the user's own or third-party skills — so the fix is one command and
   carries no risk to their content.
+
+  If the report also lists a `DEV` install, that is not true for it: `update` refreshes every
+  install, so it replaces the content of the `DEV` install with the latest release. Name each `DEV`
+  install by agent, scope, and path, say this plainly, and ask the user to confirm they accept it
+  before they run the command.
 
   Then **stop and wait for the user** — do not run the update. If the user chooses to continue
   without updating, proceed with the task, but say once that the stale rules are a likely source of
@@ -135,11 +144,12 @@ confirm the result rather than assuming it worked.
 - **Malformed or hand-edited manifest** — the script treats an unparseable manifest as absent and
   falls back to detecting the install by its skill footprint, reporting it as `UNMANAGED`. Recommend
   `npx @plainlang/rs-toolkit update`, which rewrites a correct manifest.
-- **An install ahead of the registry** — a local development build reports `CURRENT`, not stale. Do
-  not prompt for an update in that case.
-- **Prerelease installed** — a version such as `1.0.21-rc.1` is not dotted-numeric and reports
-  `INDETERMINATE`. Prereleases ship under npm's `next` tag, so a comparison against `latest` is not
-  meaningful; say so rather than prompting for an update that would move the user off the prerelease.
+- **Installed from a git branch or a local checkout**: the manifest holds `0.0.0-dev`, the version
+  `package.json` carries in the repository, and the install reports `DEV`. Do not prompt for an update.
+- **Prerelease installed** — a version such as `1.0.21-next.a3f9c21` is below its own release
+  (`1.0.21`) and above every earlier one. It reports `CURRENT` until `1.0.21` is the latest version on
+  npm and `STALE` from then on, when the update prompt is correct. The script does not check for a
+  newer prerelease under npm's `next` tag.
 
 ## Validation Checklist
 

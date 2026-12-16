@@ -17,9 +17,11 @@ a protected branch, which needs either a stored credential or a self-merging PR.
 tag avoids both — the same model as hatch-vcs, which derives a Python package's version
 from its tag.
 
-The consequence, so it doesn't surprise anyone: **`package.json` on `main` is stale by
-design.** At the time of writing it says `1.0.19` while npm serves `1.0.20`. The tag and
-the registry are authoritative; the file is scaffolding.
+The consequence, so it doesn't surprise anyone: **`package.json` on `main` never holds a
+real version.** It says `0.0.0-dev`, a placeholder. The tag and the registry are
+authoritative. The placeholder also marks a package that did not come from npm (a git
+branch or a local checkout): `update` always refreshes an install whose version it is, and
+`check-rs-toolkit-version` reports that install as `DEV` instead of stale.
 
 ## Cutting a release
 
@@ -81,7 +83,7 @@ latest on npm = 1.0.20   ->   1.0.21-next.a3f9c21
                                 bump    commit sha
 ```
 
-The current `latest` is the base because `package.json` on `main` is stale by design (see
+The current `latest` is the base because `package.json` on `main` holds no real version (see
 above). Patch-bumping it puts every prerelease *below* the release it anticipates:
 `1.0.20 < 1.0.21-next.a3f9c21 < 1.0.21`. Once `v1.0.21` ships, the next merge derives
 `1.0.22-next.<sha>` on its own.

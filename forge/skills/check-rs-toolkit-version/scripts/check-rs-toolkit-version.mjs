@@ -8,7 +8,7 @@
 //   node check-rs-toolkit-version.mjs --offline  # skip the registry, list installs only
 //
 // Exit codes (the verdict is also the first line of stdout):
-//   0  PASS   — every install found is at the latest version
+//   0  PASS   — no install found is behind the latest version
 //   1  FAIL   — at least one install is behind the latest version
 //   2  WARN   — installs found, but at least one version is indeterminate
 //   3  ERROR  — the latest version could not be resolved from npm
@@ -26,6 +26,10 @@ import { execFileSync } from "node:child_process";
 const PKG = "@plainlang/rs-toolkit";
 const REGISTRY = `https://registry.npmjs.org/${PKG}/latest`;
 const MANIFEST_REL = path.join(".rs-toolkit", "manifest.json");
+// The version package.json carries in the repository (DEV_VERSION in
+// bin/cli.mjs). A manifest with it was written by a package that did not come
+// from npm: a git branch or a local checkout.
+const DEV_VERSION = "0.0.0-dev";
 
 // Flagship skills every install ships. All four present means rs-toolkit is
 // installed even when no manifest is (a legacy, pre-manifest install).
@@ -112,22 +116,30 @@ function hasForgeSignature(baseDir) {
   );
 }
 
-// Same semantics as compareVersions in bin/cli.mjs: 1 if a > b, -1 if a < b,
-// 0 if equal, null when either side is not purely dotted-numeric (a
-// prerelease such as "1.0.21-rc.1", or "unknown").
+// The same function as compareVersions in bin/cli.mjs (a test keeps the two
+// identical): 1 if a > b, -1 if a < b, 0 if equal, null when they cannot be
+// ordered. A prerelease ("1.0.21-next.a3f9c21") is below its own release
+// ("1.0.21") and above every earlier one.
 function compareVersions(a, b) {
-  const parse = (v) => String(v).split(".").map(Number);
+  const parse = (v) => {
+    const [base, ...rest] = String(v).split("-");
+    const nums = base.split(".").map(Number);
+    return nums.some(Number.isNaN) ? null : { nums, pre: rest.join("-") };
+  };
   const pa = parse(a);
   const pb = parse(b);
-  if (pa.some(Number.isNaN) || pb.some(Number.isNaN)) return null;
-  const len = Math.max(pa.length, pb.length);
+  if (!pa || !pb) return null;
+  const len = Math.max(pa.nums.length, pb.nums.length);
   for (let i = 0; i < len; i++) {
-    const x = pa[i] ?? 0;
-    const y = pb[i] ?? 0;
+    const x = pa.nums[i] ?? 0;
+    const y = pb.nums[i] ?? 0;
     if (x > y) return 1;
     if (x < y) return -1;
   }
-  return 0;
+  if (pa.pre === pb.pre) return 0;
+  if (!pa.pre) return 1;
+  if (!pb.pre) return -1;
+  return null;
 }
 
 // Resolve the `latest` dist-tag. Prereleases are published under `next`, so
@@ -199,10 +211,13 @@ function findInstalls() {
 function classify(install, latest) {
   if (!install.managed) return "UNMANAGED";
   if (!install.installed) return "INDETERMINATE";
+  // Installed from a git branch or a local checkout: there is no release to
+  // compare it with, and updating from npm would replace that content.
+  if (install.installed === DEV_VERSION) return "DEV";
   const cmp = compareVersions(latest, install.installed);
   if (cmp === null) return "INDETERMINATE";
   if (cmp > 0) return "STALE";
-  return "CURRENT"; // equal, or ahead of the registry (a local dev build)
+  return "CURRENT"; // equal, or a prerelease of a release that is not out yet
 }
 
 // Greedy wrap so the report reads as prose in a terminal instead of breaking
@@ -228,6 +243,7 @@ function report(installs, latest, statuses) {
   const unclear = statuses.filter(
     (s) => s.status === "UNMANAGED" || s.status === "INDETERMINATE",
   );
+  const dev = statuses.filter((s) => s.status === "DEV");
 
   let verdict;
   if (stale.length > 0) verdict = "FAIL";
@@ -249,10 +265,15 @@ function report(installs, latest, statuses) {
         "      no .rs-toolkit/manifest.json — a pre-manifest install; update adopts it",
       );
     }
+    if (s.status === "DEV") {
+      lines.push(
+        "      installed from a git branch or a local checkout: not compared with npm",
+      );
+    }
   }
   lines.push("");
   if (verdict === "PASS") {
-    lines.push("Every install is at the latest published version. Nothing to do.");
+    lines.push("No install is behind the latest published version. Nothing to do.");
     return { text: lines.join("\n"), verdict };
   }
 
@@ -290,6 +311,18 @@ function report(installs, latest, statuses) {
         "this check afterwards to confirm.",
     ),
   );
+  if (dev.length > 0) {
+    const n = dev.length;
+    lines.push("");
+    lines.push(
+      ...wrap(
+        `WARNING: update also replaces the ${n === 1 ? "install" : `${n} installs`} that ` +
+          `${n === 1 ? "comes" : "come"} from a git branch or a local checkout with ` +
+          `v${latest.version}. Run it only if that is intended:`,
+      ),
+    );
+    for (const s of dev) lines.push(`  ${s.install.agent} (${s.install.scope}): ${s.install.dir}`);
+  }
   return { text: lines.join("\n"), verdict };
 }
 

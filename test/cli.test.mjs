@@ -9,6 +9,7 @@ import { after, beforeEach, describe, test } from "node:test";
 import {
   collectPruneCandidates,
   compareVersions,
+  DEV_VERSION,
   copyTreeTracked,
   deleteForgeFile,
   detectInstalls,
@@ -220,9 +221,31 @@ describe("compareVersions", () => {
     assert.equal(compareVersions("1.1", "1.1.0"), 0); // missing parts → 0
   });
 
-  test("returns null when a version is not purely numeric", () => {
+  test("returns null when a version is not dotted numbers", () => {
     assert.equal(compareVersions("unknown", "1.0.0"), null);
-    assert.equal(compareVersions("1.0.0", "1.0.0-beta"), null);
+    assert.equal(compareVersions("1.0.0", "next"), null);
+  });
+
+  test("puts a prerelease below its own release and above earlier ones", () => {
+    assert.equal(compareVersions("1.0.21-next.a3f9c21", "1.0.21"), -1);
+    assert.equal(compareVersions("1.0.21", "1.0.21-next.a3f9c21"), 1);
+    assert.equal(compareVersions("1.0.21-next.a3f9c21", "1.0.20"), 1);
+    assert.equal(compareVersions("1.0.20", "1.0.21-next.a3f9c21"), -1);
+    assert.equal(compareVersions("1.0.21-next.a3f9c21", "1.0.21-next.a3f9c21"), 0);
+  });
+
+  test("returns null for two different prereleases of one release", () => {
+    assert.equal(compareVersions("1.0.21-next.a3f9c21", "1.0.21-next.0b1c2d3"), null);
+  });
+
+  test("is the same function in the check-rs-toolkit-version script", () => {
+    // The script ships inside a skill and cannot import bin/cli.mjs, so it
+    // carries its own copy.
+    const source = (file) =>
+      fs.readFileSync(path.join(repoRoot, file), "utf8").match(/^function compareVersions\(a, b\) \{\n[\s\S]*?\n\}\n/m)[0];
+    const script = "forge/skills/check-rs-toolkit-version/scripts/check-rs-toolkit-version.mjs";
+    assert.equal(source(script), source("bin/cli.mjs"));
+    assert.ok(fs.readFileSync(path.join(repoRoot, script), "utf8").includes(`const DEV_VERSION = "${DEV_VERSION}";`));
   });
 });
 
@@ -235,6 +258,16 @@ describe("isUpToDate", () => {
     assert.equal(isUpToDate("1.0.9", "1.0.10"), false);
     assert.equal(isUpToDate(undefined, "1.0.10"), false);
     assert.equal(isUpToDate("unknown", "1.0.10"), false);
+  });
+  test("a prerelease install is up to date until its release is out", () => {
+    assert.equal(isUpToDate("1.0.21-next.a3f9c21", "1.0.20"), true);
+    assert.equal(isUpToDate("1.0.21-next.a3f9c21", "1.0.21"), false);
+    assert.equal(isUpToDate("1.0.21-next.a3f9c21", "1.0.21-next.0b1c2d3"), false);
+  });
+  test("false when either side is the repository version", () => {
+    assert.equal(isUpToDate(DEV_VERSION, DEV_VERSION), false);
+    assert.equal(isUpToDate("1.0.10", DEV_VERSION), false);
+    assert.equal(isUpToDate(DEV_VERSION, "1.0.10"), false);
   });
 });
 
@@ -715,14 +748,31 @@ describe("detectInstalls", () => {
 
 // `install` would otherwise download uv and plain-parser; python-tools.test.mjs
 // covers that step without the network.
-function runCli(args, { cwd, home, input } = {}) {
+function runCli(args, { cwd, home, input, cli = CLI } = {}) {
   if (args[0] === "install" || args[0] === "update") args = [...args, "--skip-plain-parser"];
-  return spawnSync("node", [CLI, ...args], {
+  return spawnSync("node", [cli, ...args], {
     cwd,
     input,
     encoding: "utf8",
     env: { ...process.env, HOME: home, USERPROFILE: home },
   });
+}
+
+// The CLI of a copy of the package with a release version, as npm serves it.
+// The repository's own package.json carries DEV_VERSION, which update never
+// treats as up to date.
+let releasedCli;
+function releaseCli() {
+  if (!releasedCli) {
+    const root = mkTmp();
+    for (const dir of ["bin", "forge"]) {
+      fs.cpSync(path.join(repoRoot, dir), path.join(root, dir), { recursive: true });
+    }
+    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ ...pkg, version: "1.2.3" }));
+    releasedCli = path.join(root, "bin", "cli.mjs");
+  }
+  return releasedCli;
 }
 
 describe("cli install (integration)", () => {
@@ -904,17 +954,47 @@ describe("cli update (integration)", () => {
   test("reports up-to-date when the version did not increase", () => {
     const project = mkTmp();
     const home = mkTmp();
+    const cli = releaseCli();
     runCli(["install", "--agent", "claude", "--scope", "project"], {
       cwd: project,
       home,
+      cli,
     });
 
     // Manifest version equals the current package version → nothing to do.
-    const res = runCli(["update"], { cwd: project, home });
+    const res = runCli(["update"], { cwd: project, home, cli });
     assert.equal(res.status, 0, res.stderr);
     assert.match(res.stdout, /claude \(project\) is already up to date/);
     assert.match(res.stdout, /already using the up-to-date rs-toolkit/);
     assert.doesNotMatch(res.stdout, /updated 1 installation\(s\)/);
+  });
+
+  test("always refreshes when the package is not a release", () => {
+    const project = mkTmp();
+    const home = mkTmp();
+    runCli(["install", "--agent", "claude", "--scope", "project"], {
+      cwd: project,
+      home,
+    });
+    assert.equal(readManifest(path.join(project, ".claude")).version, DEV_VERSION);
+
+    // Same version on both sides, but a branch can have new commits.
+    const res = runCli(["update"], { cwd: project, home });
+    assert.equal(res.status, 0, res.stderr);
+    assert.doesNotMatch(res.stdout, /already up to date/);
+    assert.match(res.stdout, /updated claude \(project\)/);
+  });
+
+  test("a release does not replace a prerelease of a later release", () => {
+    const project = mkTmp();
+    const home = mkTmp();
+    const cli = releaseCli();
+    runCli(["install", "--agent", "claude", "--scope", "project"], { cwd: project, home, cli });
+    ageManifest(path.join(project, ".claude"), "1.2.4-next.a3f9c21");
+
+    const res = runCli(["update"], { cwd: project, home, cli });
+    assert.equal(res.status, 0, res.stderr);
+    assert.match(res.stdout, /claude \(project\) is already up to date/);
   });
 
   test("--yes prunes a deprecated file; user files are never touched", () => {
@@ -1021,12 +1101,13 @@ describe("cli update (integration)", () => {
   test("migrates an install made by plain-forge, even at the current version", () => {
     const project = mkTmp();
     const home = mkTmp();
-    runCli(["install", "--agent", "forgecode", "--scope", "project"], { cwd: project, home });
+    const cli = releaseCli();
+    runCli(["install", "--agent", "forgecode", "--scope", "project"], { cwd: project, home, cli });
     const base = path.join(project, ".forge");
     makeOldBrandInstall(base);
     makeOldBrandAgentsMd(path.join(project, "AGENTS.md"));
 
-    const res = runCli(["update", "--yes"], { cwd: project, home });
+    const res = runCli(["update", "--yes"], { cwd: project, home, cli });
     assert.equal(res.status, 0, res.stderr);
     assert.match(res.stdout, /updated forgecode \(project\)/);
     assert.match(res.stdout, /pruned: 3/);
@@ -1044,7 +1125,7 @@ describe("cli update (integration)", () => {
     assert.equal(md.match(/BEGIN rs-toolkit/g).length, 1, "one block, current markers");
 
     // Migrated once: the next update has nothing to do.
-    const again = runCli(["update", "--yes"], { cwd: project, home });
+    const again = runCli(["update", "--yes"], { cwd: project, home, cli });
     assert.match(again.stdout, /forgecode \(project\) is already up to date/);
   });
 
