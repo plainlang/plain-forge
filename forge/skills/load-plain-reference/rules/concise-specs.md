@@ -4,7 +4,7 @@ description: Conciseness and plain-language rules that keep .plain specs reviewa
 
 # Rules for keeping `.plain` specs concise
 
-These rules apply to every section, to concept explanations, and to scenarios in test plain files. `concise-specs-examples.md` holds a worked BAD to GOOD pair for each failure mode named here.
+These rules apply to every section, to concept explanations, and to scenarios in test plain files. `concise-specs-examples.md` holds worked BAD to GOOD pairs for the most common failure modes named here.
 
 ## Why this matters
 
@@ -27,8 +27,7 @@ Do not write:
 - Anything about work the spec is not about ("no changes to the existing UI")
 - Meta-commentary about the spec itself ("this spec is intentionally small", "as described above")
 
-Worked pairs for every item above — padding, rationale, defaults, technology behavior,
-meta-commentary, and duplication of an imported module — are in `concise-specs-examples.md`.
+Worked pairs are in `concise-specs-examples.md`.
 
 ## Use plain words
 
