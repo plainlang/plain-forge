@@ -10,8 +10,6 @@ Read the pairs, not the prose: in each one, the GOOD block says everything the B
 
 The BAD blocks intentionally demonstrate the mistakes they name, including invalid syntax. Copy only from GOOD blocks.
 
-Integration specs fail in their own ways — over-precision, inlined contract data, and edge cases the provider's documentation invites. Those examples are in `concise-specs-integration-examples.md`.
-
 ## Padding around one fact
 
 BAD:
@@ -435,7 +433,7 @@ Each section now answers one question, and the definition, the mechanism, and th
 
 `plain-healthcheck` performs this split. It is not the same as splitting a functional spec that is simply too large: `add-functional-specs` checks the 200-line limit and splits such a spec.
 
-The most common single case of this is a functional spec that states a mechanism rather than a result — a retry schedule, a cache, a token refresh. `impl-reqs.md` owns HOW; a functional spec keeps what a caller observes. `concise-specs-integration-examples.md` works through several.
+The most common single case of this is a functional spec that states a mechanism rather than a result — a retry schedule, a cache, a token refresh. `impl-reqs.md` owns HOW; a functional spec keeps what a caller observes.
 
 ## Narrated scenarios
 

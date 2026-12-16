@@ -24,4 +24,3 @@ It is not for a spec that is too large or for two specs that contradict each oth
 ## Worked examples
 
 - `concise-specs-examples.md`, *Split one crowded bullet across its owning sections*: one bullet carrying four kinds of fact.
-- `concise-specs-integration-examples.md`: mechanism against result for retry policy, idempotency and auth.

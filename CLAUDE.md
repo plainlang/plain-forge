@@ -56,7 +56,7 @@ This is the heart of the product. Everything under `forge/` is **instructional t
 - **`load-plain-reference` is a router, not a language guide.** Its `SKILL.md` stays concise and maps
   the current task to only the applicable files under its `rules/` directory. It may route to focused
   operational references for project layout or rendering/testing, but those references must not
-  restate `.plain` authoring rules. Integration rules load only for integration work. Agents read only
+  restate `.plain` authoring rules. Agents read only
   rules not already in context. Every file in its `rules/` needs a row in the routing table — a test
   enforces this, because an unrouted rule is never loaded.
 - **`forge/rules/` holds only the `rs-toolkit.md` pointer.** The installer copies it into the agent's

@@ -2,7 +2,7 @@
 name: load-plain-reference
 description: >-
   Loads the applicable ***plain authoring rules and operational references for the current task.
-  Covers section ownership, concepts, func-ids, test plain files, modules, resources, integrations, rendering, and testing
+  Covers section ownership, concepts, func-ids, test plain files, modules, resources, rendering, and testing
   without loading unrelated guidance. Use when authoring, editing, reviewing,
   or debugging .plain files, before invoking another skill that reads or writes .plain content,
   or when asked whether rs-toolkit is up to date.
@@ -65,24 +65,7 @@ All paths are relative to this `SKILL.md`.
 For a whole-file review or a task spanning several sections, load the union of the applicable rule
 files. Do not load every rule by default.
 
-## 3. Load integration rules only for integration work
-
-For an integration spec, always read:
-
-- `rules/integrations.md`
-
-Then read the rule matching the integration shape:
-
-- Embedded integration: `rules/integration-embedded.md`
-- Standalone integration: `rules/integration-standalone.md`
-- Embedded integration test scripts: `rules/integration-embedded-testing.md`
-
-When drafting or trimming the wording of an integration spec, also read
-`rules/concise-specs-integration-examples.md`.
-
-Do not load integration rules for ordinary non-integration specs.
-
-## 4. Load operational references only when needed
+## 3. Load operational references only when needed
 
 Authoring rules remain authoritative if a reference appears to conflict with them.
 
@@ -91,7 +74,7 @@ Authoring rules remain authoritative if a reference appears to conflict with the
 | Project layout, source-of-truth model, or template inclusion | `references/project-model.md` |
 | Rendering order, generated artifacts, conformance workflow, or test scripts | `references/rendering-and-testing.md` |
 
-## 5. Continue with the task
+## 4. Continue with the task
 
 After loading the applicable material, return to the invoking skill or user request. Keep generated
 code read-only and route every correction back to the appropriate `.plain` source.
