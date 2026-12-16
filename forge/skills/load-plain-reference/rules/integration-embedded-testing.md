@@ -5,8 +5,7 @@ description: Rules for authoring the three test scripts that an embedded ***plai
 # Rules for embedded-integration test scripts
 
 When an embedded integration ships its three `test_scripts/` (prepare-environment, unit,
-conformance), these rules apply on top of the contracts in the corresponding
-`implement-*-testing-script` skills. Use `load-plain-reference` for the rendering and testing
+conformance), these rules apply on top of the contracts in the `implement-test-scripts` skill. Use `load-plain-reference` for the rendering and testing
 workflow overview when needed.
 
 ## Staging model (read this first)
@@ -24,7 +23,7 @@ This deliberately writes into the host's `src/main/...` and `src/test/...` (or t
 - **The host codebase root must come from a configured env var** (`HOST_CODEBASE_ROOT` is the conventional name; declare it in the integration's configuration concept). Scripts never hardcode it
 - **The destructive-op scoping rule below becomes critical.** `rm -rf` must target only the module's own package path under the host's source tree, never the host's `src/main/`, `target/`, `node_modules/`, or `build/` at the project root
 
-This rule covers the **mechanics each script must obey** regardless of language: argument handling, exit codes, idempotency, path resolution, output parsing, and the "what NOT to put here" guard rails. The language-specific install / test commands come from the skills; the contract below is invariant.
+This rule covers the **mechanics each script must obey** regardless of language: argument handling, exit codes, idempotency, path resolution, output parsing, and the "what NOT to put here" guard rails. The language-specific install / test commands come from the `implement-test-scripts` skill; the contract below is invariant.
 
 ## What the `.plain` spec must declare
 
@@ -33,7 +32,7 @@ The three scripts are generated from facts in the integration's spec. For an emb
 - **Everything about `:UnitTests:`** — paths, approach, packages, framework, conventions, fixtures, mocking policy — lives in `***implementation reqs***`. Unit tests are part of the generated codebase, so requirements that shape them are implementation reqs (see [`impl-reqs.md`](impl-reqs.md))
 - **Everything about `:ConformanceTests:`** — paths, approach, packages, framework, execution command, pass criteria, mocking policy — lives in `***test reqs***`. Conformance tests are external to the generated codebase, so requirements that shape them are test reqs (see [`test-reqs.md`](test-reqs.md))
 
-Authors use `add-implementation-requirement` for the first group and `add-test-requirement` for the second. The two groups are parallel — each predefined concept owns a complete authoring story in its own section.
+The two groups are parallel: each predefined concept owns a complete authoring story in its own section.
 
 ### In `***implementation reqs***` — everything about `:UnitTests:`
 
@@ -116,7 +115,7 @@ output=$(mvn test --no-transfer-progress 2>&1)
 - **The renderer's output folder `$1` mirrors the same layout.** `$1/<integration source path>/*` exists because the renderer emits the generated code into the same package directories it'll be copied into — the `cp -R` is a straight overlay, not a path translation
 - **Each fact lives in one place.** If two `***implementation reqs***` entries declare slightly different `:UnitTests:` paths (or two `***test reqs***` entries declare slightly different `:ConformanceTests:` packages), the renderer can't tell which to use. Author each group as a tight cluster (one bullet with sub-bullets) so a future reviewer sees them together
 - **Never duplicate a fact across sections.** `:UnitTests:` facts belong **only** in `***implementation reqs***`; `:ConformanceTests:` facts belong **only** in `***test reqs***`. The two groups never overlap — the script generators read each from its own section
-- **For non-Java languages**, the facts have language-specific equivalents — Python: `src/foo/`, `tests/foo/`, `tests.foo`; Node: `src/foo/`, `test/foo/`, `test/foo/**/*.test.ts`. The `implement-*-testing-script` skills know the mapping per language, but the spec still has to declare the host-relative paths and packages so the skill knows what to put in the script bodies
+- **For non-Java languages**, the facts have language-specific equivalents. Python: `src/foo/`, `tests/foo/`, `tests.foo`; Node: `src/foo/`, `test/foo/`, `test/foo/**/*.test.ts`. The `implement-test-scripts` skill knows the mapping per language, but the spec still has to declare the host-relative paths and packages so the skill knows what to put in the script bodies
 
 ## Common contract (all three scripts)
 
@@ -276,7 +275,7 @@ A working three-script set for a Java / Maven embedded integration lives under [
 - [`run_unittests_java.sh`](examples/integration-embedded-testing/run_unittests_java.sh) — re-stages into the host and runs `mvn test -Dtest='<module-pkg>.**.*Test' checkstyle:check`
 - [`run_conformance_tests_java.sh`](examples/integration-embedded-testing/run_conformance_tests_java.sh) — copies `$2` into `/tmp/java_conformance/` (system temp, removed again on exit), builds the conformance project, runs the suite, and parses the Surefire summary line per the strict pass criteria above
 
-Use them as a template when adding a new embedded integration in Java / Maven — copy, search-and-replace only the package segment and the `-Dtest` filter, then wire into `config.yaml`. For other languages (Python, Node.js, Go, Rust, …), the `implement-*-testing-script` skills generate the equivalent three-script set following the same contract.
+Use them as a template when adding a new embedded integration in Java / Maven: copy, search-and-replace only the package segment and the `-Dtest` filter, then wire into `config.yaml`. For other languages (Python, Node.js, Go, Rust, …), the `implement-test-scripts` skill generates the equivalent three-script set following the same contract.
 
 ## Adding a script for a new module
 
@@ -286,4 +285,4 @@ Use them as a template when adding a new embedded integration in Java / Maven �
 4. Wire them into the module's `config.yaml` via the `unittests-script`, `conformance-tests-script`, and `prepare-environment-script` keys. Use `init-config-file` to assemble the canonical form
 5. Smoke-test by running each script manually with the renderer's output folder as `$1` (and the conformance-tests folder as `$2` for the conformance runner). Confirm exit codes match what the renderer expects
 
-For non-Java languages, the rs-toolkit skills [`implement-prepare-environment-script`](../../implement-prepare-environment-script/SKILL.md), [`implement-unit-testing-script`](../../implement-unit-testing-script/SKILL.md), and [`implement-conformance-testing-script`](../../implement-conformance-testing-script/SKILL.md) adapt the contract above to Python, Node.js, Go, Rust, Flutter, and others. Always route script creation through these skills so the cross-cutting rules above are applied uniformly.
+For non-Java languages, the rs-toolkit skill [`implement-test-scripts`](../../implement-test-scripts/SKILL.md) adapts the contract above to Python, Node.js, Go, Rust, Flutter, and others. Always route script creation through it so the cross-cutting rules above are applied uniformly.

@@ -6,6 +6,11 @@ description: Rules for linking external resources from .plain specs
 
 Specifications can reference external files using markdown link syntax. The renderer reads the linked file's bytes verbatim and feeds them to the model alongside the spec. That mechanism only works for a specific shape of target — violating any of the rules below is one of the most common and disruptive mistakes in `.plain` authoring.
 
+## When to link
+- A link is a standard markdown link, `[display text](relative/path)`, and may sit in any section
+- Link what is too detailed or too structured to state inline; a fact short enough for the spec text stays inline
+- Generated code is never a resource: it is neither placed under `resources/` nor linked
+
 ## Hard constraint: a linked resource is always a single, text-based file on disk
 
 A linked resource **must not** be any of the following:
@@ -69,4 +74,5 @@ A :User: can edit a :Task: using :TaskModalSpec:.
 - A path that does not resolve there is then looked up in the `template-dir` directory (if configured), and last in the renderer's built-in template library
 - Because the `.plain` file's own directory is the anchor, a render gives the same result from any working directory
 - Relative paths may traverse into parent directories — `[resource](../../resources/resource.md)` is valid — as long as they resolve to a real text file on disk
+- Write every path relative, never absolute
 - The conventional location is a `resources/` directory next to the `.plain` file

@@ -50,6 +50,17 @@ When creating or editing a `.plain` file that uses `base`, or one that is listed
 - To reference a concept exported by an ancestor deeper in the chain, list that ancestor in `base` as well
 - If you need shared definitions across branches or stacks, use `imports` for that — not `base`
 
+## Splitting a module along a base chain
+
+Do this when one module's functional specs span several distinct concerns. The split is structural: the combined behavior of the chain equals the original module's.
+
+1. Group the functional specs by concern, each group a contiguous block of the original order, and confirm the grouping with the user. Aim for 3 to 10 specs per module.
+2. Create one root module per group. The first keeps the original `imports` and `base`; each next one lists the previous one in `base`.
+3. Copy every functional spec verbatim, with its func-id, into exactly one module. Read from root to tip, the chain keeps the original order, so no spec precedes a spec it depends on.
+4. Define each concept in the first module that uses it, and list it in that module's `exported_concepts` when a later module references it. Concepts and reqs shared by every module go in an import module.
+5. Move each functionality's test plain file with it and set its `module:` to the new module (see `test-plain-files.md`).
+6. Remove the original module. A module that had it in `base` now lists the chain tip, plus every earlier chain module whose exports it references.
+
 ## File locations
 
 - Modules that use `base` live at the **repository root** — they are functional modules with specs

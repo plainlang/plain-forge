@@ -15,8 +15,8 @@ tests for previous specs to detect regressions. A new failure can mean:
 2. The generated conformance test does not accurately test the specification.
 3. The new and previous specifications conflict.
 
-Diagnose which case applies, then correct the `.plain` source. Use the dedicated conflict-analysis
-and debugging skills rather than editing generated output.
+Diagnose which case applies with `debug-specs`, then correct the `.plain` source. Never edit
+generated output; `add-functional-specs` resolves a conflict between two specs.
 
 ## Generated artifacts are read-only
 
@@ -41,8 +41,8 @@ Test scripts are renderer entry points as well as developer utilities:
 - `run_conformance_tests_<lang>` receives the generated build folder and one functionality's
   conformance-test folder (`plain_modules/<module_name>/tests/<func-id>`). It may run repeatedly during a render.
 
-Invoke the corresponding `implement-*-script` skill when creating or changing a test script. Those
-skills own exact staging, cleanup, dependency-installation, shell, and exit-code contracts.
+Invoke the `implement-test-scripts` skill when creating or changing a test script. It owns the
+exact staging, cleanup, dependency-installation, shell, and exit-code contracts.
 
 ## Common invocation shape
 

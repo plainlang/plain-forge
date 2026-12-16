@@ -36,3 +36,8 @@ In addition to frontmatter `imports`, ***plain supports parameterized template i
 
 Parameters are key-value pairs. Templates access them with `{{ variable_name }}`. Only variable
 substitution is supported; conditionals, loops, and other Liquid features are not available.
+
+- A template is a `.plain` file in the template directory. Extract one only when more than one
+  `.plain` file needs the same content with different values; otherwise keep the content inline.
+- Pass every parameter the template uses at each `{% include %}`.
+- The expanded content must not define a concept the including file already defines or imports.
