@@ -5,8 +5,9 @@ description: >-
   working, tested code from a .plain module, its base modules and the modules
   it imports, in dependency order, writing implementation code to
   plain_module/code/, conformance tests to plain_module/tests/, and the target
-  module's output to dist/. Never pick this skill for a user request to
-  regenerate, render, build, or implement a spec: those go to `regenerate`.
+  module's output to the build-dest folder from config.yaml (dist/ by
+  default). Never pick this skill for a user request to regenerate, render,
+  build, or implement a spec: those go to `regenerate`.
   Use when the `regenerate` skill invokes it.
 user-invocable: false
 ---
@@ -51,6 +52,7 @@ Generated artifacts are:
 * :plainImplementationCode: lives under `./plain_module/code`. Every module is regenerated into this same folder, each building on top of the previously regenerated ones.
 * :ConformanceTests: and :AcceptanceTests: live under `./plain_module/tests`.
 * Internal working files (dependencies, per-module requirements) live under `./.rs-toolkit`.
+* The final copy of :plainImplementationCode: lives in `<build-dest>`: the `build-dest` value of the `config.yaml` in the folder of <TargetModule>, resolved against that folder when relative. Without that file or key it is `./dist`. If `<build-dest>` already holds anything other than the output of an earlier regeneration, stop and ask the user, because the final copy deletes it.
 
 ### Available tools and paths
 
@@ -170,8 +172,8 @@ When all 4.x steps are done, continue with regenerating the next module until no
 
 When all modules are regenerated do:
 - remove installed dependency artifacts (e.g. `node_modules/`, `.venv/`, `__pycache__/`, vendored packages) in `plain_module/code`, but keep the dependency manifests and lock files so dependencies can be reinstalled later.
-- make the `./dist` folder an exact copy of the `plain_module/code` folder. `--mirror` deletes from `dist` whatever `plain_module/code` does not hold, so nothing from an earlier regeneration is left behind:
-  `<python> "<skill_folder>/scripts/copy_folder.py" --mirror plain_module/code dist`
+- make the `<build-dest>` folder an exact copy of the `plain_module/code` folder. `--mirror` deletes from `<build-dest>` whatever `plain_module/code` does not hold, so nothing from an earlier regeneration is left behind:
+  `<python> "<skill_folder>/scripts/copy_folder.py" --mirror plain_module/code "<build-dest>"`
 - prepare a short report on the :plainImplementationCode: and :ConformanceTests:, naming every :plainFunctionality: that was regenerated without :ConformanceTests:
 - present commands to run tests (unit and/or conformance tests)
 - present the command to run the regenerated <TargetModule>
