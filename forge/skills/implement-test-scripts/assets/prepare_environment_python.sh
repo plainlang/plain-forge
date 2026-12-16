@@ -4,14 +4,7 @@ UNRECOVERABLE_ERROR_EXIT_CODE=69
 # Check if build folder name is provided
 if [ -z "$1" ]; then
   printf "Error: No build folder name provided.\n"
-  printf "Usage: $0 <build_folder_name> <conformance_tests_folder>\n"
-  exit $UNRECOVERABLE_ERROR_EXIT_CODE
-fi
-
-# Check if conformance tests folder name is provided
-if [ -z "$2" ]; then
-  printf "Error: No conformance tests folder name provided.\n"
-  printf "Usage: $0 <build_folder_name> <conformance_tests_folder>\n"
+  printf "Usage: $0 <build_folder_name>\n"
   exit $UNRECOVERABLE_ERROR_EXIT_CODE
 fi
 
