@@ -506,6 +506,73 @@ A :Widget: named "Widžet" is created - naïve.
     assert_rc("--output to unwritable path exits 1", 1,
               "--output", os.path.join(via_output, "y"), SAMPLE)
 
+    # 9b. --tests-folder: the folder config.yaml names is scanned instead of the tests/ next
+    # to the module, so a base module finds its test plain files wherever its spec lives.
+    base = module(tmp, "library")
+    shared = os.path.join(tmp, "app", "tests")
+    body = """---
+module: library
+func_id: %s
+---
+
+***conformance tests***
+
+# %s
+It happens.
+
+***acceptance tests***
+"""
+    write(os.path.join(shared, "library", "alpha.plain"), body % ("alpha", "from-shared"))
+    rc, out, err = run(base)
+    if rc == 0 and b"from-shared" not in out and b"library:alpha has no test plain file" in err:
+        ok("without --tests-folder only tests/ next to the module is scanned")
+    else:
+        bad("without --tests-folder only tests/ next to the module is scanned",
+            "exit %d, err %r" % (rc, err))
+    rc, out, err = run("--tests-folder", shared, base)
+    if (rc == 0 and b"# from-shared" in out and b"> from ../app/tests/library/alpha.plain" in out
+            and b"library:alpha has no test plain file" not in err):
+        ok("--tests-folder binds a test plain file kept away from the module")
+    else:
+        bad("--tests-folder binds a test plain file kept away from the module",
+            "exit %d, out %r, err %r" % (rc, out, err))
+    test_file(base, "library", "beta", body % ("beta", "from-beside"))
+    out = run("--tests-folder=" + shared, base)[1]
+    if b"from-beside" not in out:
+        ok("--tests-folder replaces the tests/ next to the module")
+    else:
+        bad("--tests-folder replaces the tests/ next to the module")
+    beside = os.path.join(os.path.dirname(base), "tests")
+    assert_rc("a repeated --tests-folder exits 2", 2,
+              "--tests-folder", shared, "--tests-folder=" + beside, base)
+    rc, out, err = run("--tests-folder", os.path.join(tmp, "nowhere"), base)
+    if rc == 0 and b"nowhere does not exist" in err and b"## alpha" in out:
+        ok("a missing --tests-folder warns and exits 0")
+    else:
+        bad("a missing --tests-folder warns and exits 0", "exit %d, err %r" % (rc, err))
+    assert_rc("--tests-folder without a folder exits 2", 2, base, "--tests-folder")
+    assert_rc("--tests-folder= without a folder exits 2", 2, "--tests-folder=", base)
+    rc, out, err = run("--tests-folder", "--output=" + os.path.join(tmp, "never.md"), base)
+    if rc == 2 and b"--tests-folder requires a folder" in err:
+        ok("--tests-folder followed by another option exits 2")
+    else:
+        bad("--tests-folder followed by another option exits 2", "exit %d, err %r" % (rc, err))
+    assert_rc("--tests-folder followed by itself exits 2", 2,
+              "--tests-folder", "--tests-folder", shared, base)
+    dashed = os.path.join(tmp, "-dashed")
+    write(os.path.join(dashed, "alpha.plain"), body % ("alpha", "from-dashed"))
+    cwd = os.getcwd()
+    os.chdir(tmp)
+    try:
+        out = run("--tests-folder=-dashed", base)[1]
+    finally:
+        os.chdir(cwd)
+    if b"# from-dashed" in out:
+        ok("--tests-folder=<folder> takes a folder name that starts with a hyphen")
+    else:
+        bad("--tests-folder=<folder> takes a folder name that starts with a hyphen",
+            out.decode("utf-8", "replace"))
+
     # 10. Unreadable inputs exit 1, usage errors exit 2.
     assert_rc("missing spec exits 1", 1, os.path.join(FIXTURES, "does-not-exist.plain"))
     assert_rc("directory argument exits 1", 1, FIXTURES)
