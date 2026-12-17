@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 # Collect the test scenarios of one module from its test plain files.
 #
-# Usage: test_scenarios.py [--output <path>] <module.plain>
+# Usage: test_scenarios.py [--output <path>] [--tests-folder <folder>] <module.plain>
 #
 # The scenarios of a functionality live in a test plain file, never in the spec plain file. A
 # test plain file carries the frontmatter keys `module:` and `func_id:` and the two sections
 # ***conformance tests*** and ***acceptance tests***, each holding `# <scenario-id>` scenarios.
 #
 # This script reads the `# <func-id>` headings of the module's ***functional specs***, scans
-# `<module folder>/tests` for every .plain file, binds each one to a functionality by its
+# the tests folder for every .plain file, binds each one to a functionality by its
 # frontmatter, merges the scenarios of all files bound to the same functionality, and prints
 # them grouped by func-id in regeneration order. The output is the complete and only list of tests
 # the agent implements for the module - it never invents a scenario of its own.
 #
 # Lines inside a fenced code block are kept as plain text, so a marker, heading or `>` line
 # there has no effect. Fences are found the same way as in plain_sections.py.
+#
+# --tests-folder <folder> (or --tests-folder=<folder>) names the folder to scan: the one the
+# `tests-folder` key of the project's config.yaml names. The folder is shared by every module
+# of the project, so a base module's test plain files are found regardless of where its spec
+# lives. A named folder that does not exist is a warning. Without the option the script scans
+# `tests` next to the module.
 #
 # A functionality with no test plain file, or one whose file holds no scenario, is a warning:
 # the module is still regenerated, that functionality just gets no conformance tests. A test plain file
@@ -49,7 +55,7 @@ from plain_sections import byte_sink, extract, read_lines, write_text  # noqa: E
 
 PROG = os.path.basename(sys.argv[0])
 
-USAGE = """usage: %(prog)s [--output <path>] <module.plain>
+USAGE = """usage: %(prog)s [--output <path>] [--tests-folder <folder>] <module.plain>
 """
 
 # A func-id or a scenario-id: lowercase letters, digits and hyphens.
@@ -57,6 +63,7 @@ ID_RE = re.compile(r"^[a-z0-9-]+$")
 HEADING_RE = re.compile(r"^#[ \t]+(.*?)[ \t]*$")
 FRONT_KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)[ \t]*:[ \t]*(.*?)[ \t]*$")
 
+# Scanned, next to the module, when no --tests-folder is given.
 TESTS_FOLDER = "tests"
 
 
@@ -142,7 +149,7 @@ def func_ids(spec):
                 "%s holds a nested ***acceptance tests*** block. The rs-toolkit "
                 "regeneration engine supports the current syntax only: every "
                 "functionality is a `# <func-id>` heading and its scenarios "
-                "live in a test plain file under %s/." % (spec, TESTS_FOLDER)
+                "live in a test plain file under the tests folder." % spec
             )
             return None
 
@@ -165,7 +172,7 @@ def func_ids(spec):
             "%s has no `# <func-id>` heading in ***functional specs***. The rs-toolkit "
             "regeneration engine supports the current syntax only: every "
             "functionality is a `# <func-id>` heading and its "
-            "scenarios live in a test plain file under %s/." % (spec, TESTS_FOLDER)
+            "scenarios live in a test plain file under the tests folder." % spec
         )
         return None
     return found
@@ -182,10 +189,15 @@ def test_plain_files(folder):
     return found
 
 
-def bind(spec, module, ids):
+def bind(spec, module, ids, named):
     """{func-id: [(path, conformance, acceptance)]}, or None when a file is bound to nothing."""
-    folder = os.path.join(os.path.dirname(os.path.abspath(spec)), TESTS_FOLDER)
     bound = dict((func_id, []) for func_id in ids)
+    if named is None:
+        folder = os.path.join(os.path.dirname(os.path.abspath(spec)), TESTS_FOLDER)
+    else:
+        folder = os.path.abspath(named)
+        if not os.path.isdir(folder):
+            warning("the tests folder %s does not exist" % named.replace(os.sep, "/"))
     if not os.path.isdir(folder):
         return bound
 
@@ -277,6 +289,7 @@ def report(module, ids, bound):
 
 def parse_args(argv):
     out = None
+    folder = None
     positional = []
     args = list(argv)
     while args:
@@ -291,15 +304,28 @@ def parse_args(argv):
             if out == "":
                 error("--output requires a path")
                 usage()
+        elif arg == "--tests-folder" or arg.startswith("--tests-folder="):
+            if folder is not None:
+                error("--tests-folder takes one folder and is given once")
+                usage()
+            if "=" in arg:
+                folder = arg[len("--tests-folder="):]
+            elif args and not args[0].startswith("-"):
+                folder = args.pop(0)
+            else:  # nothing follows, or another option does: use the = form for such a name
+                folder = ""
+            if folder == "":
+                error("--tests-folder requires a folder")
+                usage()
         elif arg in ("-h", "--help"):
             usage()
         else:
             positional.append(arg)
-    return out, positional
+    return out, folder, positional
 
 
 def main(argv):
-    out, positional = parse_args(argv)
+    out, folder, positional = parse_args(argv)
     if len(positional) != 1:
         usage()
 
@@ -321,7 +347,7 @@ def main(argv):
         module = module[:-len(".plain")]
 
     try:
-        bound = bind(spec, module, ids)
+        bound = bind(spec, module, ids, folder)
     except (IOError, OSError):
         error("cannot read the test plain files of %s" % module)
         return 1

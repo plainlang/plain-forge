@@ -45,7 +45,7 @@ Input arguments are:
 
 Inputs artifacts are:
 * specs of <TargetModule>, its base modules and the modules it imports, including referenced files inside the specs.
-* the test plain files of those modules, holding the test scenarios of every :plainFunctionality:.
+* the test plain files of those modules, holding the test scenarios of every :plainFunctionality:. They live in `<tests-folder>`: the `tests-folder` value of the `config.yaml` in the folder of <TargetModule>, resolved against that folder when relative. It names exactly one folder. Without that file or key it is the `tests` folder in the folder of <TargetModule>. Every module in the :RegenerationPlan: reads its test plain files from there, regardless of where its own spec lives.
 
 Generated artifacts are:
 * :RegenerationPlan: is a table listing all the modules for regeneration and current regeneration state. :RegenerationPlan: lives in `./.rs-toolkit/regeneration-plan.md`.
@@ -65,8 +65,8 @@ Generated artifacts are:
   * Always gather sections with this script - never transcribe or summarize them by hand.
 
 `scripts/test_scenarios.py` prints the test scenarios of one module to stdout, grouped by func-id in regeneration order:
-  `<python> "<skill_folder>/scripts/test_scenarios.py" <module.plain>`
-  * It binds every test plain file in the `tests/` folder next to the spec to its :plainFunctionality: by the file's `module:` and `func_id:` frontmatter.
+  `<python> "<skill_folder>/scripts/test_scenarios.py" --tests-folder "<tests-folder>" <module.plain>`
+  * It binds every test plain file under `<tests-folder>` to its :plainFunctionality: by the file's `module:` and `func_id:` frontmatter.
   * Its output is the complete list of :ConformanceTests: and :AcceptanceTests: for the module.
   * Always gather scenarios with this script - never transcribe or summarize them by hand.
 
@@ -122,7 +122,7 @@ Run the command with helper script, where <specs> are the module's spec followed
 The output of this command is all the specs needed to regenerate this module. Each spec's content follows a `## <path>` heading naming its file. Regenerate only the :plainFunctionality: under the heading of <module>'s own spec: the content under the other headings is context, and the functionalities there are already regenerated.
 
 Run command to collect all the test scenarios of the <module>:
-`<python> "<skill_folder>/scripts/test_scenarios.py" <module.plain>`
+`<python> "<skill_folder>/scripts/test_scenarios.py" --tests-folder "<tests-folder>" <module.plain>`
 * If the script exits 1, abort the regeneration and report its message.
 * Repeat every warning of the script to the user.
 
