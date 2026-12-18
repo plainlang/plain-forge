@@ -149,7 +149,7 @@ Examples:
 "update" to refresh it. Missing install flags are prompted interactively.
 "install" also installs plain-parser, which the healthcheck uses to validate
 .plain files, with uv (installing uv first if it is missing); "install" and
-"update" upgrade a plain-parser older than 0.3.0.
+"update" upgrade a plain-parser that is too old.
 "update" auto-detects installs and prunes only files rs-toolkit wrote
 (confirming each removal), leaving your own and third-party skills untouched.
 "uninstall" deletes exactly the files recorded in the install manifest, then
@@ -963,8 +963,7 @@ async function cmdUpdate(args) {
   } else {
     console.log(`updated ${updated} installation(s) to v${version}.`);
   }
-  // The parser is checked on update too: one older than plain-parser 0.3.0
-  // does not read the `base:` and `imports:` fields and needs the upgrade.
+  // The parser is checked on update too: the refreshed skills may need a newer one.
   if (!args.skipPlainParser) ensurePlainParser();
 }
 

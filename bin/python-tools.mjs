@@ -14,9 +14,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PLAIN_PARSER = "plain-parser";
-// The oldest plain-parser that reads the current ***plain syntax: the `base:`
-// and `imports:` frontmatter fields. It is also the first with `--version`.
-const MIN_PLAIN_PARSER = "0.3.0";
+// The oldest plain-parser that accepts everything the rs-toolkit rules allow.
+// 0.3.0 was the first with the `base:` and `imports:` frontmatter fields and
+// with `--version`; 0.4.0 is the first that accepts PNG and JPEG linked resources.
+const MIN_PLAIN_PARSER = "0.4.0";
 
 const DOWNLOAD_UV = path.join(path.dirname(fileURLToPath(import.meta.url)), "download-uv.mjs");
 const UV_RELEASES = "https://github.com/astral-sh/uv/releases/latest/download";
@@ -106,11 +107,11 @@ function isAtLeast(version, min) {
   return true;
 }
 
-// Whether the installed plain-parser reads the current ***plain syntax.
-// `--version` prints "plain-parser <version>". Older releases have no
+// Whether the installed plain-parser is MIN_PLAIN_PARSER or newer.
+// `--version` prints "plain-parser <version>". Releases before 0.3.0 have no
 // `--version` and print nothing on stdout. `exe` is the command to run: the
 // bare name for the one on PATH, or a full path for one that is not.
-function readsCurrentSyntax(run, exe = PLAIN_PARSER) {
+function isNewEnough(run, exe = PLAIN_PARSER) {
   const r = run(exe, ["--version"]);
   if (r.error || r.status !== 0) return false;
   return isAtLeast(r.stdout.trim().split(/\s+/).pop() ?? "", MIN_PLAIN_PARSER);
@@ -165,7 +166,7 @@ function ensurePlainParser({
   log = console.log,
 } = {}) {
   if (isOnPath(PLAIN_PARSER, run)) {
-    if (readsCurrentSyntax(run)) {
+    if (isNewEnough(run)) {
       log(`  plain-parser: already installed`);
       return { status: "present" };
     }
@@ -192,10 +193,10 @@ function ensurePlainParser({
   const exe = platform === "win32" ? `${PLAIN_PARSER}.exe` : PLAIN_PARSER;
   const offPath = binDir ? path.join(binDir, exe) : "";
   if (offPath && exists(offPath)) {
-    if (!readsCurrentSyntax(run, offPath)) {
+    if (!isNewEnough(run, offPath)) {
       log(`  plain-parser: the installed one predates ${MIN_PLAIN_PARSER}; rs-toolkit needs ${MIN_PLAIN_PARSER} or newer`);
       const r = run(uv, ["tool", "upgrade", PLAIN_PARSER], { inherit: true });
-      if (r.error || r.status !== 0 || !readsCurrentSyntax(run, offPath)) {
+      if (r.error || r.status !== 0 || !isNewEnough(run, offPath)) {
         log(`  upgrade it yourself with:`);
         log(`    uv tool upgrade ${PLAIN_PARSER}`);
         warnOffPath(log, binDir, platform);
@@ -208,17 +209,31 @@ function ensurePlainParser({
 
   log(`  plain-parser: not found — installing it with uv`);
   // uv downloads a suitable Python (3.11+) itself when the host has none.
-  const r = run(uv, ["tool", "install", PLAIN_PARSER], { inherit: true });
+  const r = run(uv, ["tool", "install", `${PLAIN_PARSER}>=${MIN_PLAIN_PARSER}`], { inherit: true });
   if (r.error || r.status !== 0) {
     warnManual(log, "`uv tool install plain-parser` failed", platform);
     return { status: "failed" };
   }
 
+  // A package index without MIN_PLAIN_PARSER can still hand out an older release.
   if (isOnPath(PLAIN_PARSER, run)) {
+    if (!isNewEnough(run)) return warnInstalledTooOld(log);
     log(`  plain-parser: installed`);
     return { status: "installed" };
   }
+  if (offPath && !isNewEnough(run, offPath)) {
+    warnInstalledTooOld(log);
+    warnOffPath(log, binDir, platform);
+    return { status: "outdated" };
+  }
   return warnOffPath(log, binDir, platform);
+}
+
+function warnInstalledTooOld(log) {
+  log(`  plain-parser: installed, but it predates ${MIN_PLAIN_PARSER}; rs-toolkit needs ${MIN_PLAIN_PARSER} or newer`);
+  log(`  upgrade it with:`);
+  log(`    uv tool upgrade ${PLAIN_PARSER}`);
+  return { status: "outdated" };
 }
 
 // rs-toolkit needs plain-parser MIN_PLAIN_PARSER or newer. Upgrade an older one
@@ -229,7 +244,7 @@ function upgradePlainParser({ platform, env, home, run, exists, log }) {
   const uv = findUv({ platform, env, home, run, exists });
   if (uv) {
     const r = run(uv, ["tool", "upgrade", PLAIN_PARSER], { inherit: true });
-    if (!r.error && r.status === 0 && readsCurrentSyntax(run)) {
+    if (!r.error && r.status === 0 && isNewEnough(run)) {
       log(`  plain-parser: upgraded`);
       return { status: "upgraded" };
     }

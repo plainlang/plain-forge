@@ -72,7 +72,7 @@ npx @plainlang/rs-toolkit install --agent claude --scope project
 
 `install` refuses to run when rs-toolkit is already in the target directory. Use `update` instead.
 
-`install` also installs [`plain-parser`](https://pypi.org/project/plain-parser/), the tool `plain-healthcheck` uses to validate `.plain` files. It uses [uv](https://docs.astral.sh/uv/) and installs uv first if it is missing. plain-parser lands in `~/.local/bin`. If that folder is not on your `PATH`, `install` prints the line to add. rs-toolkit needs plain-parser 0.3.0 or newer, and `install` and `update` upgrade an older one. Pass `--skip-plain-parser` to skip this step.
+`install` also installs [`plain-parser`](https://pypi.org/project/plain-parser/), the tool `plain-healthcheck` uses to validate `.plain` files. It uses [uv](https://docs.astral.sh/uv/) and installs uv first if it is missing. plain-parser lands in `~/.local/bin`. If that folder is not on your `PATH`, `install` prints the line to add. rs-toolkit needs plain-parser 0.4.0 or newer, and `install` and `update` upgrade an older one. Pass `--skip-plain-parser` to skip this step.
 
 ### How the rules get applied per agent
 
@@ -129,7 +129,7 @@ npx @plainlang/rs-toolkit@latest update
 
 1. Open your project folder in your AI coding agent.
 2. Check that the rs-toolkit skills are available in the session.
-3. For `plain-healthcheck`: plain-parser 0.3.0 or newer. `install` sets it up. To install it yourself, run `uv tool install plain-parser`.
+3. For `plain-healthcheck`: plain-parser 0.4.0 or newer. `install` sets it up. To install it yourself, run `uv tool install plain-parser`.
 4. For `regenerate`: Python 3.8 or newer.
 
 ### Capture an existing project

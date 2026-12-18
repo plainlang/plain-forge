@@ -28,6 +28,7 @@ Do **not** add `***test reqs***` or test plain files in this phase — they belo
 6. **User flows** — walk through the app from the user's perspective: what happens first, what happens next, and at each decision point. Author the ordering and any missing intermediate functional specs. Review the affected sequence of specs.
 7. **Constraints and rules** — business rules, validation, permissions, error-handling behavior. Fold the observable part into the relevant functional specs, and add concepts where they are first-class entities (e.g. roles); route the part that shapes how the behavior is built — retries, backoff, error taxonomy — to `***implementation reqs***`. Review the updated specs.
 8. **User interface (optional)** — skip entirely if the project has no UI. Otherwise ask, one question per iteration:
+   - Is there a mockup or a screenshot? If so, ask whether its look should be matched or only its content, then link the image or describe it in text, with `add-resource`.
    - How does the UI look and feel?
    - Where are the key UI elements located?
    - What do the key UI elements do?

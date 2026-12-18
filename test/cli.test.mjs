@@ -1308,17 +1308,17 @@ describe("cli parser setup (integration)", { skip: process.platform === "win32" 
 
   const install = ["install", "--agent", "claude", "--scope", "project"];
 
-  test("install asks uv to upgrade a plain-parser older than 0.3.0", () => {
-    const { bin, uvLog } = fakeTools("0.2.0");
+  test("install asks uv to upgrade a plain-parser older than 0.4.0", () => {
+    const { bin, uvLog } = fakeTools("0.3.0");
     const r = runWithParser(install, { bin, cwd: mkTmp(), home: mkTmp() });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, /predates 0\.3\.0/);
+    assert.match(r.stdout, /predates 0\.4\.0/);
     assert.equal(fs.readFileSync(uvLog, "utf8").trim(), "tool upgrade plain-parser");
     assert.match(r.stdout, /uv tool upgrade plain-parser/);
   });
 
-  test("install accepts plain-parser 0.3.0 as it is", () => {
-    const { bin, uvLog } = fakeTools("0.3.0");
+  test("install accepts plain-parser 0.4.0 as it is", () => {
+    const { bin, uvLog } = fakeTools("0.4.0");
     const r = runWithParser(install, { bin, cwd: mkTmp(), home: mkTmp() });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /plain-parser: already installed/);
@@ -1333,14 +1333,14 @@ describe("cli parser setup (integration)", { skip: process.platform === "win32" 
     assert.equal(fs.existsSync(uvLog), false);
   });
 
-  test("update asks uv to upgrade a plain-parser older than 0.3.0", () => {
-    const { bin, uvLog } = fakeTools("0.2.0");
+  test("update asks uv to upgrade a plain-parser older than 0.4.0", () => {
+    const { bin, uvLog } = fakeTools("0.3.0");
     const project = mkTmp();
     const home = mkTmp();
     assert.equal(runWithParser([...install, "--skip-plain-parser"], { bin, cwd: project, home }).status, 0);
     const r = runWithParser(["update", "--yes"], { bin, cwd: project, home });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, /predates 0\.3\.0/);
+    assert.match(r.stdout, /predates 0\.4\.0/);
     assert.equal(fs.readFileSync(uvLog, "utf8").trim(), "tool upgrade plain-parser");
   });
 
