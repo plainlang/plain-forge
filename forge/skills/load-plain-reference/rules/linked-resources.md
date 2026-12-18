@@ -19,13 +19,10 @@ A linked resource **must not** be any of the following:
 - Link an image like any other resource: `[the mockup](resources/board.png)`
 - An image is a `.png`, `.jpg` or `.jpeg` file of at most 5 MiB, whose content is really in that format
 - If the longer side of an image is well over 1500 pixels, link a copy scaled down to about that, and leave the original as it is. If text in the copy is too small to read, tell the user
-- Link an image for what text says badly: a UI mockup, a screenshot of the look to match, a photo, a diagram whose layout matters
-- When only the content of a screenshot matters, not its look, describe it in Markdown instead of linking it
-- Keep text as text: a schema, a table, a list of messages, code, or terminal output is linked as a text file or written in the spec, not as a picture of it
+- Link an image only when its look matters: a UI mockup, a screenshot of the look to match, a photo, a diagram whose layout matters
+- When only the content matters, use text: describe a screenshot in Markdown or as a structured YAML wireframe, and give a schema, table, list of messages, code or terminal output as text, never as a picture of it
 - An image says what something looks like. What it does (what a button triggers, which fields are required) belongs in the functional specs
 - State a value that must be exact (a label, a colour code, a spacing) in text as well
-- A link shows the image to the model. It does not add the file to the software
-- Only a model that can view images can regenerate a spec that links one
 
 ## Never use a URL or folder path as a *reference* in prose
 - The hard constraint above is enforced only on markdown links. A bare URL or folder path in prose (concept body, functional-spec text, implementation reqs, test reqs) passes validation and is fed to the renderer verbatim as part of the spec text
@@ -80,5 +77,5 @@ A :User: can edit a :Task: using :TaskModalSpec:.
 - This includes links inside imported and base modules — they resolve against that same directory, not against the directory the imported module itself lives in
 - A path that does not resolve there is then looked up in the `template-dir` directory (if configured), and last in the renderer's built-in template library
 - Because the `.plain` file's own directory is the anchor, a render gives the same result from any working directory
-- Relative paths may traverse into parent directories — `[resource](../../resources/resource.md)` is valid — as long as they resolve to a real text file or PNG or JPEG image on disk
+- Relative paths may traverse into parent directories — `[resource](../../resources/resource.md)` is valid — as long as they resolve to a file on disk
 - The conventional location is a `resources/` directory next to the `.plain` file

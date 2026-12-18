@@ -44,14 +44,14 @@ An API conforming to the [API specification](resources/api_spec.yaml) is exposed
 - Paths are resolved **against the directory that contains the `.plain` file passed to the renderer**, not the directory where the renderer is run.
 - This includes links inside imported and base modules — they resolve against that same directory, not against the directory the imported module itself lives in.
 - A path that does not resolve there is then looked up in the `template-dir` directory (if configured), and last in the renderer's built-in template library.
-- Relative paths may traverse into parent directories — `[resource](../../resources/resource.md)` is valid — as long as they resolve to a real text file or PNG or JPEG image on disk.
+- Relative paths may traverse into parent directories — `[resource](../../resources/resource.md)` is valid — as long as they resolve to a file on disk.
 - **No external URLs** — only local file references.
 - **No folder paths** — the target must be a file, not a directory.
 - Only text files and PNG or JPEG images (`.png`, `.jpg`, `.jpeg`) are supported.
 
 ### A linked resource MUST be a single file that exists on disk, either text or a PNG or JPEG image
 
-A linked resource is **always** a single file that exists on disk at the path you reference, **and** that file must be text or a PNG or JPEG image. The renderer reads the linked file and feeds it into the model alongside the spec; a directory, a remote URL, or any other binary file breaks that contract and is one of the most disruptive mistakes you can make when authoring a `.plain` file — the spec looks valid but the renderer either silently ignores the link, fails to read it, or wastes the model's context window on bytes it cannot interpret.
+A linked resource is **always** a single file that exists on disk at the path you reference. The renderer reads the linked file and feeds it into the model alongside the spec; a directory, a remote URL, or any other binary file breaks that contract and is one of the most disruptive mistakes you can make when authoring a `.plain` file — the spec looks valid but the renderer either silently ignores the link, fails to read it, or wastes the model's context window on bytes it cannot interpret.
 
 Three things a linked resource **must not** be:
 
@@ -74,7 +74,7 @@ The **only** exceptions are URLs and paths that are *values the produced softwar
 
 - A single file inside the project, reachable by a path relative to the `.plain` file — parent-directory traversal (`../`) is allowed (`resources/` is the conventional home).
 - A **text-based** file the renderer can read end-to-end: JSON, YAML, XML, HTML, Markdown, plain text, CSV, TSV, source code in any language (`.py`, `.js`, `.ts`, `.go`, `.java`, `.rb`, `.rs`, `.kt`, `.swift`, `.c`, `.cpp`, `.cs`, …), shell scripts, SQL, JSON Schema, OpenAPI, AsyncAPI, Protobuf `.proto`, GraphQL SDL, `.jolt`, `.env.example`, `.toml`, `.ini`, `.proto`, `Dockerfile`, etc.
-- A **PNG or JPEG image** (`.png`, `.jpg`, `.jpeg`), when its look is what matters. When only its content matters, describe it instead: a UI screenshot becomes a Markdown description or a structured YAML wireframe under `resources/`. The "Images" section of the `linked-resources.md` rule says when an image is the right link and what to state in text next to it.
+- A **PNG or JPEG image** (`.png`, `.jpg`, `.jpeg`). See "Images" in `linked-resources.md`.
 
 ## Common Resource Types
 
@@ -103,9 +103,9 @@ The **only** exceptions are URLs and paths that are *values the produced softwar
 - [ ] Resource file exists at the specified path
 - [ ] **Target is a file on disk, not a directory** (the path does not end in `/` and does not resolve to a folder)
 - [ ] **Target is a local path, not a URL** (no `://` anywhere in the target: no `http://`, `https://`, `ftp://`, `git://`, `s3://`, `gs://`, etc.)
-- [ ] **Target is a text file, or a PNG or JPEG image that follows the "Images" rules in `linked-resources.md`** (no other image or binary extensions: `.svg`, `.gif`, `.bmp`, `.tiff`, `.webp`, `.ico`, `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.zip`, `.tar`, `.gz`, `.mp3`, `.mp4`, `.wav`, `.exe`, `.so`, `.dylib`, `.class`, `.wasm`, …)
+- [ ] **Target is a text file or a PNG or JPEG image**, not a type that rule 3 above forbids
 - [ ] **No URLs or folder paths anywhere in the surrounding `.plain` content** (not as link targets, not in body prose), with the sole exception of URLs / paths that are runtime values the generated software itself uses
 - [ ] Path is relative to the `.plain` file, not absolute
-- [ ] Path resolves to a real text file or PNG or JPEG image on disk relative to the `.plain` file (`../` traversal is allowed)
+- [ ] Path resolves to a file on disk relative to the `.plain` file (`../` traversal is allowed)
 - [ ] Markdown link syntax is correct: `[display text](relative/path)`
 - [ ] Resource content is relevant and adds value beyond what the spec text says
